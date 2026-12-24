@@ -14,7 +14,7 @@ export async function getReadmeContent(
     })
 
     return readme.content
-  } catch (error) {
+  } catch {
     core.debug(`No readme file found in repository: ${repo}`)
   }
 }

@@ -19,7 +19,7 @@ GitHub Action to load all available actions and reusable workflows from a GitHub
 - **esbuild**: Fast TypeScript bundler (replaces webpack/rollup)
 - **jest**: Testing framework
 - **prettier**: Code formatting
-- **eslint**: Code linting (currently misconfigured)
+- **eslint**: Code linting (flat config in `eslint.config.mjs`)
 - **typescript**: TypeScript compiler
 - **node-fetch**: HTTP client for API calls
 - **yaml**: YAML parsing for action.yml files
@@ -36,10 +36,10 @@ GitHub Action to load all available actions and reusable workflows from a GitHub
 ### Code Quality
 - `npm run format` -- Formats TypeScript files with Prettier (< 1 second)
 - `npm run format-check` -- Checks if files are properly formatted (< 1 second)
-- **ESLint Configuration Issue**: `npm run lint` currently fails due to ESLint v9 configuration incompatibility. The `.eslintrc.json` file contains legacy configuration that needs migration to the new flat config format. DO NOT attempt to run `npm run lint` until this is fixed.
+- `npm run lint` -- Runs ESLint on `src/`, configured in `eslint.config.mjs`. Errors and warnings both fail the run.
 
 ### Complete Workflow
-- `npm run all` -- Runs build + tests (but skips lint due to config issue). Takes 5-6 seconds. NEVER CANCEL. Set timeout to 2+ minutes.
+- `npm run all` -- Runs build + tests + lint. Takes 5-6 seconds. NEVER CANCEL. Set timeout to 2+ minutes.
 
 ## Validation
 
@@ -107,7 +107,7 @@ When the action runs successfully, it creates a JSON file with this structure:
 - PR validation runs in `.github/workflows/pr_validation.yml` against test organizations
 - All changes must maintain the existing test coverage
 - **Critical**: The `dist/` folder must be kept in sync with source changes - CI will update it automatically
-- Linting is currently skipped in CI due to ESLint v9 configuration issues
+- Linting runs in CI as part of `npm run all`
 
 ### GitHub Actions Context
 This codebase IS a GitHub Action itself, designed to run within GitHub Actions workflows. Key considerations:
@@ -127,7 +127,7 @@ This codebase IS a GitHub Action itself, designed to run within GitHub Actions w
 ├── tsconfig.json         # TypeScript configuration
 ├── jest.config.js        # Jest test configuration
 ├── .prettierrc.json      # Prettier formatting rules
-├── .eslintrc.json        # ESLint rules (currently broken)
+├── eslint.config.mjs     # ESLint rules (flat config)
 ├── src/                  # TypeScript source code
 │   ├── main.ts          # Main entry point
 │   ├── utils.ts         # Utility functions
@@ -186,7 +186,7 @@ npm run esbuild  # Manual rebuild after changes
 ```
 
 ### Troubleshooting
-- **ESLint fails**: Known issue with v9 configuration. The `.eslintrc.json` contains `eslint.validate` property which is invalid in v9. Skip linting for now or migrate to flat config format.
+- **ESLint fails**: Run `npx eslint src --fix` to auto-fix what is possible, and fix the remaining violations in the source
 - **Tests fail**: Usually indicates breaking changes to utility functions in `src/utils.ts`
 - **Action fails without PAT**: Requires valid GitHub token with permissions: Actions (Read), Administration (Read), Contents (Read)
 - **Action fails with PAT**: Check token scopes, ensure target user/organization exists and is accessible
