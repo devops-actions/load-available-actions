@@ -44716,13 +44716,12 @@ var getActionableDockerFilesFromDisk = async (path2) => {
             info(`[${item}] has dockerfile as an action!`);
             const splitText = data.split("\n");
             const dockerActionFile = {};
-            splitText.forEach((line) => {
+            for (const line of splitText) {
               if (line.startsWith("LABEL com.github.actions.")) {
                 const type = line.split(".")[3].split("=")[0];
-                const data2 = line.split('"')[1];
-                dockerActionFile[type] = data2;
+                dockerActionFile[type] = line.split('"')[1];
               }
-            });
+            }
             info(`Pushing: ${JSON.stringify(dockerActionFile)}`);
             dockerFilesWithActionArray.push(dockerActionFile);
           }
@@ -44749,7 +44748,7 @@ async function getReadmeContent(client, repo, owner) {
       path: "README.md"
     });
     return readme.content;
-  } catch (error2) {
+  } catch {
     debug(`No readme file found in repository: ${repo}`);
   }
 }
@@ -46111,24 +46110,25 @@ var excludeReposInput = getInputOrEnv("exclude-repos");
 var maxReposSetting = getInputOrEnv("max-repos");
 var gitAuthToken = "";
 function isRecoverableSearchError(error2) {
+  const { status } = error2;
   const message = error2.message || "";
-  const isRateLimitError2 = error2.status === 429 || message.includes("SecondaryRateLimit detected for request") || message.includes("API rate limit exceeded for") || message.includes("Too many requests") || /try again in [\d.]+s/.test(message);
-  const isValidationError = error2.status === 422 || error2.message?.includes("Validation Failed");
+  const isRateLimitError2 = status === 429 || message.includes("SecondaryRateLimit detected for request") || message.includes("API rate limit exceeded for") || message.includes("Too many requests") || /try again in [\d.]+s/.test(message);
+  const isValidationError = status === 422 || error2.message?.includes("Validation Failed");
   const isAuthActorError = error2.message?.includes(
     "cannot auth actor"
   );
   return isRateLimitError2 || isValidationError || isAuthActorError;
 }
-function parseExcludedRepos(excludeReposInput2) {
+function parseExcludedRepos(reposInput) {
   const excludedRepos = /* @__PURE__ */ new Set();
-  if (!excludeReposInput2 || excludeReposInput2.trim() === "") {
+  if (!reposInput || reposInput.trim() === "") {
     return excludedRepos;
   }
-  const repoNames = excludeReposInput2.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
-  repoNames.forEach((repoName) => {
+  const repoNames = reposInput.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+  for (const repoName of repoNames) {
     excludedRepos.add(repoName.toLowerCase());
     info(`Will exclude repo: ${repoName.toLowerCase()}`);
-  });
+  }
   return excludedRepos;
 }
 function isRepoExcluded(repoName, excludedRepos) {
@@ -46142,11 +46142,12 @@ async function validateUser(client, username) {
     info(`User '${username}' found`);
     return true;
   } catch (error2) {
-    if (error2.status === 404) {
+    const { status, message } = error2;
+    if (status === 404) {
       warning(`User '${username}' not found`);
       return false;
     }
-    error(`Error validating user '${username}': ${error2.message || error2}`);
+    error(`Error validating user '${username}': ${message || error2}`);
     throw error2;
   }
 }
@@ -46158,12 +46159,13 @@ async function validateOrganization(client, orgname) {
     info(`Organization '${orgname}' found`);
     return true;
   } catch (error2) {
-    if (error2.status === 404) {
+    const { status, message } = error2;
+    if (status === 404) {
       warning(`Organization '${orgname}' not found`);
       return false;
     }
     error(
-      `Error validating organization '${orgname}': ${error2.message || error2}`
+      `Error validating organization '${orgname}': ${message || error2}`
     );
     throw error2;
   }
@@ -46226,7 +46228,7 @@ async function run() {
         return;
       }
     }
-    let actionFiles = await getAllActions(
+    const actionFiles = await getAllActions(
       octokit,
       user,
       organization,
@@ -46337,7 +46339,7 @@ var getSearchResult = async (client, username, organization, isEnterpriseServer,
   return await executeCodeSearch(client, searchQuery, isEnterpriseServer);
 };
 async function checkRateLimits(client, isEnterpriseServer, limitToSearch = false) {
-  var ratelimit;
+  let ratelimit;
   if (isEnterpriseServer) {
     try {
       ratelimit = await client.rest.rateLimit.get();
@@ -46368,7 +46370,7 @@ async function checkRateLimits(client, isEnterpriseServer, limitToSearch = false
     debug(
       `Search ratelimit info: ${JSON.stringify(ratelimit.data.resources.search)}`
     );
-    var waitTime = resetTime.getTime() - (/* @__PURE__ */ new Date()).getTime();
+    let waitTime = resetTime.getTime() - (/* @__PURE__ */ new Date()).getTime();
     if (waitTime < 0) {
       waitTime = 7e3;
     } else {
@@ -46387,7 +46389,7 @@ async function checkRateLimits(client, isEnterpriseServer, limitToSearch = false
       formattedWaitTime = `${hours}:${minutes.toString().padStart(2, "0")} hours`;
     }
     const continueTime = new Date((/* @__PURE__ */ new Date()).getTime() + waitTime);
-    const continueTimeFormatted = continueTime.toISOString().replace("T", " ").substring(0, 19) + " UTC";
+    const continueTimeFormatted = `${continueTime.toISOString().replace("T", " ").substring(0, 19)} UTC`;
     info(
       `Waiting ${waitTimeSeconds.toFixed(3)} seconds (${formattedWaitTime}) to prevent the search API rate limit`
     );
@@ -46500,7 +46502,7 @@ async function scanRepoForAllActions(client, repoName, repoOwner, repoDetail, ex
       item.isFork = isFork;
       item.isArchived = isArchived;
     });
-    actionableDockerFiles.forEach((value) => {
+    for (const value of actionableDockerFiles) {
       const dockerAction = new ActionContent();
       dockerAction.name = value.name;
       dockerAction.repo = value.repo;
@@ -46513,7 +46515,7 @@ async function scanRepoForAllActions(client, repoName, repoOwner, repoDetail, ex
       dockerAction.isFork = value.isFork;
       dockerAction.isArchived = value.isArchived;
       actions.push(dockerAction);
-    });
+    }
   }
   return actions;
 }
@@ -46523,8 +46525,7 @@ async function getAllActionsFromForkedRepos(client, excludedRepos, forkedRepos) 
   info(
     `Checking [${searchResult.length}] forked repos for action files and docker files`
   );
-  for (let index = 0; index < searchResult.length; index++) {
-    const repo = searchResult[index];
+  for (const repo of searchResult) {
     if (!repo.fork) {
       continue;
     }
@@ -46566,7 +46567,7 @@ function cloneRepo(repo, owner) {
     });
     return import_path.default.join(repoPath, repo);
   } catch (error2) {
-    const stderr = error2?.stderr ? error2.stderr.toString() : "";
+    const stderr = error2?.stderr?.toString() || "";
     warning(
       `Error cloning repo [${repo}]: ${stderr || "git clone failed"}`
     );
@@ -46662,11 +46663,11 @@ async function callSearchQueryWithBackoff(client, searchQuery, page, isEnterpris
   }
 }
 async function paginateSearchQuery(client, searchQuery, isEnterpriseServer, searchRepos) {
-  var page = 1;
-  var total_count = 0;
-  var items = [];
+  let page = 1;
+  let total_count = 0;
+  let items = [];
   do {
-    var response = await callSearchQueryWithBackoff(
+    const response = await callSearchQueryWithBackoff(
       client,
       searchQuery,
       page,
@@ -46753,12 +46754,12 @@ async function getAllReusableWorkflowsUsingSearch(client, username, organization
     }
     throw error2;
   }
-  for (let index = 0; index < searchResult.length; index++) {
+  for (const item of searchResult) {
     checkRateLimits(client, isEnterpriseServer);
-    const fileName = searchResult[index].name;
-    const filePath = searchResult[index].path;
-    const repoName = searchResult[index].repository.name;
-    const repoOwner = searchResult[index].repository.owner.login;
+    const fileName = item.name;
+    const filePath = item.path;
+    const repoName = item.repository.name;
+    const repoOwner = item.repository.owner.login;
     const repoDetail = await getRepoDetails(client, repoOwner, repoName);
     const isArchived = repoDetail.archived;
     const visibility = repoDetail.visibility || "public";
@@ -46778,11 +46779,11 @@ async function getAllReusableWorkflowsUsingSearch(client, username, organization
   }
   return workflows;
 }
-async function getWorkflowInfo(client, owner, repo, path2, isArchived = false, visibility) {
+async function getWorkflowInfo(client, owner, repo, filePath, isArchived = false, visibility) {
   const { data: yaml } = await client.rest.repos.getContent({
     owner,
     repo,
-    path: path2
+    path: filePath
   });
   const decodeContent = (str) => import_buffer.Buffer.from(str, "base64").toString("binary");
   const content = decodeContent(yaml.content);

@@ -1,16 +1,15 @@
 import * as core from '@actions/core'
 import {Octokit} from 'octokit'
 import {
-  DockerActionFiles,
   GetDateFormatted,
   getActionableDockerFilesFromDisk,
-  isInTestFolder
+  isInTestFolder,
+  parseYAML
 } from './utils'
 import dotenv from 'dotenv'
 import fs from 'fs'
 import path from 'path'
 import {getReadmeContent} from './optionalActions'
-import {parseYAML} from './utils'
 import {execSync} from 'child_process'
 import {Buffer} from 'buffer'
 import YAML from 'yaml'
@@ -19,7 +18,35 @@ import {findDuplicatesByNameRepo, reportDuplicateActions} from './duplicates'
 
 dotenv.config()
 
-const getInputOrEnv = (input: string) =>
+// Errors thrown by octokit (status) and execSync (stderr)
+interface ApiError extends Error {
+  status?: number
+  stderr?: Buffer | string
+}
+
+// The repository properties we use from the GitHub API responses
+interface RepoInfo {
+  name: string
+  owner: {login: string} | null
+  fork?: boolean
+  archived?: boolean
+  visibility?: string
+  parent?: {full_name: string}
+}
+
+// The code search result properties we use from the GitHub API response
+interface CodeSearchItem {
+  name: string
+  path: string
+  repository: {name: string; owner: {login: string}}
+}
+
+interface CodeSearchPage {
+  total_count: number
+  items: CodeSearchItem[]
+}
+
+const getInputOrEnv = (input: string): string =>
   core.getInput(input) || process.env[input] || ''
 
 function getHostName(): string {
@@ -41,13 +68,14 @@ const maxReposSetting = getInputOrEnv('max-repos')
 // Never log this value.
 let gitAuthToken = ''
 
-function isRecoverableSearchError(error: any): boolean {
+function isRecoverableSearchError(error: unknown): boolean {
+  const {status} = error as ApiError
   const message = (error as Error).message || ''
   // Check for rate limit errors via message or 429 status.
   // 'try again in Ns' is thrown by @octokit/plugin-retry when its retries on a
   // secondary rate limit are exhausted.
   const isRateLimitError =
-    error.status === 429 ||
+    status === 429 ||
     message.includes('SecondaryRateLimit detected for request') ||
     message.includes('API rate limit exceeded for') ||
     message.includes('Too many requests') ||
@@ -55,8 +83,7 @@ function isRecoverableSearchError(error: any): boolean {
 
   // Check for validation errors via status code or message
   const isValidationError =
-    error.status === 422 ||
-    (error as Error).message?.includes('Validation Failed')
+    status === 422 || (error as Error).message?.includes('Validation Failed')
 
   // Check for auth errors - GITHUB_TOKEN (GitHub App installation tokens) cannot
   // use the Search Code API across user/org spaces outside their installation scope
@@ -69,26 +96,26 @@ function isRecoverableSearchError(error: any): boolean {
 
 /**
  * Parse the exclude-repos input and return a Set of repo names to exclude
- * @param excludeReposInput The multiline input string with repo names
+ * @param reposInput The multiline input string with repo names
  * @returns A Set containing repo names to exclude
  */
-function parseExcludedRepos(excludeReposInput: string): Set<string> {
+function parseExcludedRepos(reposInput: string): Set<string> {
   const excludedRepos = new Set<string>()
 
-  if (!excludeReposInput || excludeReposInput.trim() === '') {
+  if (!reposInput || reposInput.trim() === '') {
     return excludedRepos
   }
 
   // Split by newlines and filter out empty lines
-  const repoNames = excludeReposInput
+  const repoNames = reposInput
     .split('\n')
     .map(line => line.trim())
     .filter(line => line.length > 0)
 
-  repoNames.forEach(repoName => {
+  for (const repoName of repoNames) {
     excludedRepos.add(repoName.toLowerCase())
     core.info(`Will exclude repo: ${repoName.toLowerCase()}`)
-  })
+  }
 
   return excludedRepos
 }
@@ -113,13 +140,14 @@ async function validateUser(
     })
     core.info(`User '${username}' found`)
     return true
-  } catch (error: any) {
-    if (error.status === 404) {
+  } catch (error) {
+    const {status, message} = error as ApiError
+    if (status === 404) {
       core.warning(`User '${username}' not found`)
       return false
     }
     // For other errors (network, auth, etc.), throw them up
-    core.error(`Error validating user '${username}': ${error.message || error}`)
+    core.error(`Error validating user '${username}': ${message || error}`)
     throw error
   }
 }
@@ -134,14 +162,15 @@ async function validateOrganization(
     })
     core.info(`Organization '${orgname}' found`)
     return true
-  } catch (error: any) {
-    if (error.status === 404) {
+  } catch (error) {
+    const {status, message} = error as ApiError
+    if (status === 404) {
       core.warning(`Organization '${orgname}' not found`)
       return false
     }
     // For other errors (network, auth, etc.), throw them up
     core.error(
-      `Error validating organization '${orgname}': ${error.message || error}`
+      `Error validating organization '${orgname}': ${message || error}`
     )
     throw error
   }
@@ -179,9 +208,9 @@ async function run(): Promise<void> {
 
     const octokit = new Octokit({
       auth: PAT,
-      baseUrl: baseUrl,
+      baseUrl,
       request: {
-        fetch: fetch
+        fetch
       }
     })
 
@@ -221,7 +250,7 @@ async function run(): Promise<void> {
       }
     }
 
-    let actionFiles = await getAllActions(
+    const actionFiles = await getAllActions(
       octokit,
       user,
       organization,
@@ -249,7 +278,7 @@ async function run(): Promise<void> {
     } = {
       lastUpdated: GetDateFormatted(new Date()),
       actions: actionFiles,
-      workflows: workflows,
+      workflows,
       organization,
       user
     }
@@ -262,8 +291,8 @@ async function run(): Promise<void> {
     core.info(`Writing results to [${fullPath}]`)
 
     core.setOutput('actions-file-path', fullPath)
-  } catch (error: any) {
-    core.setFailed(`Error running action: : ${error.message}`)
+  } catch (error) {
+    core.setFailed(`Error running action: : ${(error as Error).message}`)
   }
 }
 
@@ -302,7 +331,7 @@ async function listAllRepos(
   client: Octokit,
   username: string,
   organization: string
-): Promise<any[]> {
+): Promise<RepoInfo[]> {
   const maxRepos = parseInt(maxReposSetting, 10)
   const hasLimit = !isNaN(maxRepos) && maxRepos > 0
 
@@ -313,8 +342,8 @@ async function listAllRepos(
     ? {org: organization, per_page: 100}
     : {username, per_page: 100}
 
-  const collected: any[] = []
-  await client.paginate(method, params, (response: any, done: () => void) => {
+  const collected: RepoInfo[] = []
+  await client.paginate(method, params, (response, done) => {
     for (const repo of response.data) {
       collected.push(repo)
       if (hasLimit && collected.length >= maxRepos) {
@@ -403,7 +432,7 @@ const getSearchResult = async (
   organization: string,
   isEnterpriseServer: boolean,
   searchQuery: string
-) => {
+): Promise<CodeSearchItem[]> => {
   if (username) {
     searchQuery = searchQuery.concat('+user:', username)
   }
@@ -419,11 +448,11 @@ const getSearchResult = async (
 async function checkRateLimits(
   client: Octokit,
   isEnterpriseServer: boolean,
-  limitToSearch: boolean = false
-) {
+  limitToSearch = false
+): Promise<void> {
   // ratelimiting can be enabled on GHES as well, but is off by default
   // we load it from an api call and see if it is enabled, wrapped with try .. catch to handle the error
-  var ratelimit
+  let ratelimit
   if (isEnterpriseServer) {
     // this call will give a 404 on GHES when ratelimit is not enabled
     try {
@@ -461,7 +490,7 @@ async function checkRateLimits(
       `Search ratelimit info: ${JSON.stringify(ratelimit.data.resources.search)}`
     )
     // wait until the reset time
-    var waitTime = resetTime.getTime() - new Date().getTime()
+    let waitTime = resetTime.getTime() - new Date().getTime()
     if (waitTime < 0) {
       // if the reset time is in the past, wait 6 seconds for good measure (Search API rate limit is 10 requests per minute)
       waitTime = 7000
@@ -486,8 +515,10 @@ async function checkRateLimits(
 
     // Calculate the time when execution will continue
     const continueTime = new Date(new Date().getTime() + waitTime)
-    const continueTimeFormatted =
-      continueTime.toISOString().replace('T', ' ').substring(0, 19) + ' UTC'
+    const continueTimeFormatted = `${continueTime
+      .toISOString()
+      .replace('T', ' ')
+      .substring(0, 19)} UTC`
 
     core.info(
       `Waiting ${waitTimeSeconds.toFixed(3)} seconds (${formattedWaitTime}) to prevent the search API rate limit`
@@ -501,8 +532,8 @@ async function getAllNormalActions(
   client: Octokit,
   isEnterpriseServer: boolean,
   excludedRepos: Set<string>,
-  normalRepos: any[],
-  forkedRepos: any[]
+  normalRepos: RepoInfo[],
+  forkedRepos: RepoInfo[]
 ): Promise<ActionContent[]> {
   const actions: ActionContent[] = []
 
@@ -570,7 +601,7 @@ async function scanRepoForAllActions(
   client: Octokit,
   repoName: string,
   repoOwner: string,
-  repoDetail: any,
+  repoDetail: RepoInfo,
   excludedRepos: Set<string>
 ): Promise<ActionContent[]> {
   const actions: ActionContent[] = []
@@ -657,7 +688,7 @@ async function scanRepoForAllActions(
     })
 
     // Convert docker actions to ActionContent format
-    actionableDockerFiles.forEach(value => {
+    for (const value of actionableDockerFiles) {
       const dockerAction = new ActionContent()
       dockerAction.name = value.name
       dockerAction.repo = value.repo
@@ -670,7 +701,7 @@ async function scanRepoForAllActions(
       dockerAction.isFork = value.isFork
       dockerAction.isArchived = value.isArchived
       actions.push(dockerAction)
-    })
+    }
   }
 
   return actions
@@ -679,16 +710,14 @@ async function scanRepoForAllActions(
 async function getAllActionsFromForkedRepos(
   client: Octokit,
   excludedRepos: Set<string>,
-  forkedRepos: any[]
+  forkedRepos: RepoInfo[]
 ): Promise<ActionContent[]> {
   const actions: ActionContent[] = []
   const searchResult = forkedRepos
   core.info(
     `Checking [${searchResult.length}] forked repos for action files and docker files`
   )
-  for (let index = 0; index < searchResult.length; index++) {
-    const repo = searchResult[index]
-
+  for (const repo of searchResult) {
     if (!repo.fork) {
       // we only want forked repos
       continue
@@ -743,10 +772,10 @@ function cloneRepo(repo: string, owner: string): string {
     })
 
     return path.join(repoPath, repo)
-  } catch (error: any) {
+  } catch (error) {
     // Note: do not print error.message, it contains the full command line
     // (including the auth header). stderr from git does not contain the token.
-    const stderr = error?.stderr ? error.stderr.toString() : ''
+    const stderr = (error as ApiError)?.stderr?.toString() || ''
     core.warning(
       `Error cloning repo [${repo}]: ${stderr || 'git clone failed'}`
     )
@@ -758,7 +787,7 @@ async function executeCodeSearch(
   client: Octokit,
   searchQuery: string,
   isEnterpriseServer: boolean
-): Promise<any> {
+): Promise<CodeSearchItem[]> {
   try {
     core.debug(`searchQuery for code: [${searchQuery}]`)
 
@@ -791,7 +820,7 @@ async function callSearchQueryWithBackoff(
   page: number,
   isEnterpriseServer: boolean,
   searchRepos: boolean
-): Promise<any> {
+): Promise<CodeSearchPage | null> {
   try {
     core.debug(
       `Calling the search API with query [${searchQuery}] and page [${page}] `
@@ -810,7 +839,7 @@ async function callSearchQueryWithBackoff(
         page
       })
     }
-    return results.data
+    return results.data as CodeSearchPage
   } catch (error) {
     // log the error
     core.info(
@@ -833,7 +862,7 @@ async function callSearchQueryWithBackoff(
     // are exhausted: 'try again in 95.471806714s'. Wait the requested time
     // (capped) and retry the search call.
     const retryMatch = message.match(/try again in ([\d.]+)s/)
-    if ((error as any).status === 429 || retryMatch) {
+    if ((error as ApiError).status === 429 || retryMatch) {
       const waitSeconds = retryMatch ? parseFloat(retryMatch[1]) : 60
       const waitMs = Math.min(Math.ceil(waitSeconds) * 1000 + 1000, 120000)
       core.info(
@@ -863,7 +892,7 @@ async function callSearchQueryWithBackoff(
     // Note: We check these separately from rate limits because they need different handling
     // (return empty result vs recursive retry)
     if (
-      (error as any).status === 422 ||
+      (error as ApiError).status === 422 ||
       (error as Error).message.includes('Validation Failed')
     ) {
       core.warning(
@@ -883,12 +912,12 @@ async function paginateSearchQuery(
   searchQuery: string,
   isEnterpriseServer: boolean,
   searchRepos: boolean
-) {
-  var page = 1
-  var total_count = 0
-  var items: any[] = []
+): Promise<CodeSearchItem[]> {
+  let page = 1
+  let total_count = 0
+  let items: CodeSearchItem[] = []
   do {
-    var response = await callSearchQueryWithBackoff(
+    const response = await callSearchQueryWithBackoff(
       client,
       searchQuery,
       page,
@@ -922,7 +951,7 @@ async function getRepoDetails(
   client: Octokit,
   owner: string,
   repo: string
-): Promise<any> {
+): Promise<RepoInfo> {
   const {data: repoDetails} = await client.rest.repos.get({
     owner,
     repo
@@ -931,7 +960,7 @@ async function getRepoDetails(
   return repoDetails
 }
 
-async function getForkParent(repoDetails: any): Promise<string> {
+async function getForkParent(repoDetails: RepoInfo): Promise<string> {
   let parentInfo = ''
   if (repoDetails.parent?.full_name) {
     parentInfo = repoDetails.parent.full_name
@@ -946,9 +975,9 @@ async function getActionInfo(
   repo: string,
   actionFilePath: string,
   forkedFrom: string,
-  isArchived: boolean = false,
-  visibility: string = 'public',
-  isFork: boolean = false
+  isArchived = false,
+  visibility = 'public',
+  isFork = false
 ): Promise<ActionContent> {
   // Get File content
   const {data: yaml} = await client.rest.repos.getContent({
@@ -997,7 +1026,7 @@ async function getAllReusableWorkflowsUsingSearch(
 ): Promise<WorkflowContent[]> {
   const workflows: WorkflowContent[] = []
 
-  let searchResult: any[]
+  let searchResult: CodeSearchItem[]
   try {
     searchResult = await getSearchResult(
       client,
@@ -1006,23 +1035,23 @@ async function getAllReusableWorkflowsUsingSearch(
       isEnterpriseServer,
       '+path:.github/workflows+extension:yml+workflow_call in:file'
     )
-  } catch (error: any) {
+  } catch (error) {
     if (isRecoverableSearchError(error)) {
       core.warning(
-        `Search Code API unavailable for reusable workflows (${error.message}). Skipping workflow discovery.`
+        `Search Code API unavailable for reusable workflows (${(error as Error).message}). Skipping workflow discovery.`
       )
       return workflows
     }
     throw error
   }
 
-  for (let index = 0; index < searchResult.length; index++) {
+  for (const item of searchResult) {
     checkRateLimits(client, isEnterpriseServer)
 
-    const fileName = searchResult[index].name
-    const filePath = searchResult[index].path
-    const repoName = searchResult[index].repository.name
-    const repoOwner = searchResult[index].repository.owner.login
+    const fileName = item.name
+    const filePath = item.path
+    const repoName = item.repository.name
+    const repoOwner = item.repository.owner.login
 
     // Get the Repository Details
     const repoDetail = await getRepoDetails(client, repoOwner, repoName)
@@ -1058,15 +1087,15 @@ async function getWorkflowInfo(
   client: Octokit,
   owner: string,
   repo: string,
-  path: string,
-  isArchived: boolean = false,
+  filePath: string,
+  isArchived = false,
   visibility: string
 ): Promise<WorkflowContent> {
   // Get File content
   const {data: yaml} = await client.rest.repos.getContent({
     owner,
     repo,
-    path
+    path: filePath
   })
 
   // Decode the content (workflow)
