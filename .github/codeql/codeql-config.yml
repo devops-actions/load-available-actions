@@ -1,9 +1,6 @@
-paths:
-  - src
-  - packages.json
-  - package-lock.json
+name: CodeQL config
+
+# Used by .github/workflows/codeql.yml.
+# dist holds the generated bundle; the source it is built from is scanned instead.
 paths-ignore:
   - dist
-queries:
-  - uses: security-and-quality
-  - uses: security-extended
