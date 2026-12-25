@@ -28,7 +28,7 @@
     "@actions/core": "^3.0.1",
     "moment": "^2.31.0",
     "node-fetch": "^3.3.2",
-    "octokit": "^5.0.5",
+    "octokit": "^5.0.7",
     "string-sanitizer": "^2.0.2",
     "yaml": "^2.9.1"
   },
