@@ -13,16 +13,10 @@ permissions:
   contents: read
     
 jobs:
-  test-load-from-user: # test the action for the user space
-    name: Organization with lots of actions # testing the timeout / GitHub ratelimiting
+  # Separate job, because every step in a job with `id-token: write` can act as the org
+  # GitHub App. This keeps the install scripts of the npm packages away from it.
+  build:
     runs-on: ubuntu-latest
-    # the app installation token expires after 60 minutes, fail clearly before that happens
-    timeout-minutes: 55
-    env:
-      organization: actions-marketplace-validations
-      # the org has 27k+ repos: a full scan takes many hours (it never finished within the 6h job limit)
-      # and outlives the 1h app installation token. Cap the scan so the test stays meaningful and fast.
-      max_repos: 1000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -35,15 +29,50 @@ jobs:
           npm ci
           npm run all
 
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  test-load-from-user: # test the action for the user space
+    name: Organization with lots of actions # testing the timeout / GitHub ratelimiting
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # sign in as the org GitHub App, only trusted on main
+    # the app installation token expires after 60 minutes, fail clearly before that happens
+    timeout-minutes: 55
+    env:
+      organization: actions-marketplace-validations
+      # the org has 27k+ repos: a full scan takes many hours (it never finished within the 6h job limit)
+      # and outlives the 1h app installation token. Cap the scan so the test stays meaningful and fast.
+      # other branches use GITHUB_TOKEN, which has a much lower rate limit, so they scan less.
+      max_repos: ${{ github.ref == 'refs/heads/main' && 1000 || 100 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
       # use a GitHub App installation token so the scan does not consume a personal account's rate limit.
       # the token is scoped to this repo only: the target org's repos are public, so the token is only
-      # needed for its own (installation) rate limit, not for access
+      # needed for its own (installation) rate limit, not for access.
+      # the app only trusts this workflow on the main branch (workload federation policy in the app settings)
       - name: Generate GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        if: github.ref == 'refs/heads/main'
+        # OIDC needs no private key, but the linter only knows older versions of this action
+        # actionlint ignore=private-key
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          client-id: ${{ vars.DEVOPS_ACTIONS_APPLICATION_ID }} # app ID is accepted here as well
-          private-key: ${{ secrets.DEVOPS_ACTIONS_APPLICATION_KEY }}
+          # Client ID of automating-github-devops-actions, not a secret
+          client-id: Iv1.8fc1632374fc0994
           repositories: ${{ github.event.repository.name }}
           permission-metadata: read
 
@@ -51,7 +80,7 @@ jobs:
       - uses: ./
         name: Load available actions
         with:
-          PAT: ${{ steps.app-token.outputs.token }}
+          PAT: ${{ steps.app-token.outputs.token || github.token }}
           organization: ${{ env.organization }}
           max-repos: ${{ env.max_repos }}
         id: load-actions
