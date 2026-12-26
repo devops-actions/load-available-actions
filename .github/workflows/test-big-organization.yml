@@ -20,8 +20,8 @@ jobs:
     env:
       organization: actions-marketplace-validations
       # the org has 27k+ repos: a full scan takes many hours (it never finished within the 6h job limit)
-      # so cap the scan. The API returns at most 100 repos per page, so this takes 3 pages.
-      max_repos: 250
+      # so cap the scan. The API returns at most 100 repos per page, so this takes 2 pages.
+      max_repos: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
