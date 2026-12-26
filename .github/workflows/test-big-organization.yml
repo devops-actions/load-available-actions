@@ -16,13 +16,12 @@ jobs:
   test-load-from-user: # test the action for the user space
     name: Organization with lots of actions # testing the timeout / GitHub ratelimiting
     runs-on: ubuntu-latest
-    # the app installation token expires after 60 minutes, fail clearly before that happens
     timeout-minutes: 55
     env:
       organization: actions-marketplace-validations
       # the org has 27k+ repos: a full scan takes many hours (it never finished within the 6h job limit)
-      # and outlives the 1h app installation token. Cap the scan so the test stays meaningful and fast.
-      max_repos: 1000
+      # so cap the scan. The API returns at most 100 repos per page, so this takes 2 pages.
+      max_repos: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -35,23 +34,13 @@ jobs:
           npm ci
           npm run all
 
-      # use a GitHub App installation token so the scan does not consume a personal account's rate limit.
-      # the token is scoped to this repo only: the target org's repos are public, so the token is only
-      # needed for its own (installation) rate limit, not for access
-      - name: Generate GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.DEVOPS_ACTIONS_APPLICATION_ID }} # app ID is accepted here as well
-          private-key: ${{ secrets.DEVOPS_ACTIONS_APPLICATION_KEY }}
-          repositories: ${{ github.event.repository.name }}
-          permission-metadata: read
-
       # run the test
       - uses: ./
         name: Load available actions
         with:
-          PAT: ${{ steps.app-token.outputs.token }}
+          # the repos in this org are public, so GITHUB_TOKEN is enough. Don't use a token with more access
+          # here: this job runs freshly installed npm packages.
+          PAT: ${{ github.token }}
           organization: ${{ env.organization }}
           max-repos: ${{ env.max_repos }}
         id: load-actions
@@ -71,6 +60,18 @@ jobs:
           # check if the file has actions in it 
           if [ "$(jq '.actions | length' "${{ steps.load-actions.outputs.actions-file-path }}")" -eq 0 ]; then
             echo ":warning: The result file does not contain any actions" | tee "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Check if the results come from more than one page of repos
+        env:
+          RESULT_FILE: ${{ steps.load-actions.outputs.actions-file-path }}
+        run: |
+          # a single page holds at most 100 repos, so more than 100 different repos proves that the pagination works
+          repos=$(jq '[.actions[].repo] | unique | length' "$RESULT_FILE")
+          echo "Found actions in [$repos] different repos" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$repos" -le 100 ]; then
+            echo "::error::Expected actions from more than 100 repos, found [$repos]. Is the pagination broken?"
             exit 1
           fi
 
