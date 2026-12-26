@@ -28,6 +28,13 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # ts-jest and typescript-eslint don't support TypeScript 7 yet. Dependabot
+      # forces the install anyway, which makes npm hang until the job times out.
+      # Remove this when both accept TypeScript 7 in their peer dependencies.
+      - dependency-name: typescript
+        update-types:
+          - "version-update:semver-major"
     groups:
       production-dependencies:
         dependency-type: "production"
