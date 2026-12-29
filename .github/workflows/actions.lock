@@ -33,7 +33,6 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'rajbos-actions/slack@v2.0.0'
     '.github/workflows/secure-inputs.yml': []
-    '.github/workflows/semver-check.yml': []
     '.github/workflows/test-big-organization.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
