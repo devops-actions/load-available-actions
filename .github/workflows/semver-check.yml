@@ -1,8 +1,8 @@
 name: Repo SemVer check
 on:
-  push:
-    tags:
-      - '*'
+  # Called by publishing.yml after the release is published. On a tag push the release
+  # does not exist yet, so the check would always fail.
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -19,3 +19,7 @@ jobs:
       - uses: jessehouwing/actions-semver-checker@v2.1.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          # We only keep major version tags (v4), not minor ones (v4.0)
+          check-minor-version: 'none'
+          # v1 and v2 are no longer updated, most were released before immutable releases
+          ignore-versions: 'v1.*,v2.*'
