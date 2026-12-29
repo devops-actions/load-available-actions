@@ -3,7 +3,7 @@ name: 'Load available actions'
 author: 'Rob Bos'
 description: 'Load an overview of all available actions in a GitHub Organization by looking for the action.yml/yaml files.'
 branding:
-  icon: alert-circle
+  icon : alert-circle
   color: blue
 inputs:
   organization:

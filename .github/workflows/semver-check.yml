@@ -12,14 +12,46 @@ jobs:
   semver:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0 # needed to get all tags
-      
-      - uses: jessehouwing/actions-semver-checker@v2.1.1
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          # We only keep major version tags (v4), not minor ones (v4.0)
-          check-minor-version: 'none'
-          # v1 and v2 are no longer updated, most were released before immutable releases
-          ignore-versions: 'v1.*,v2.*'
+      # We only use full versions (v4.0.1). There are no moving tags like v4 or v4.0.
+      - name: Check version tags and releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # v1 and v2 are from before these rules and are not checked
+          FIRST_MAJOR: 3
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = "repos/$env:GITHUB_REPOSITORY"
+
+          $allTags = @(gh api --paginate "$repo/tags?per_page=100" --jq '.[].name')
+          if ($LASTEXITCODE -ne 0) { throw 'Could not load the tags' }
+          $releases = @(gh api --paginate "$repo/releases?per_page=100" --jq '.[] | {tag_name, draft, immutable} | tojson' | ConvertFrom-Json)
+          if ($LASTEXITCODE -ne 0) { throw 'Could not load the releases' }
+          $latest = gh api "$repo/releases/latest" --jq '.tag_name'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not load the latest release' }
+
+          $tags = @($allTags | Where-Object { $_ -match '^v?(\d+)' -and [int]$Matches[1] -ge [int]$env:FIRST_MAJOR })
+          if ($tags.Count -eq 0) { throw "No version tags found from v$env:FIRST_MAJOR and up" }
+
+          $problems = @()
+          $versions = @()
+          foreach ($tag in $tags) {
+            if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
+              $problems += "Tag [$tag] is not a full version like v1.2.3"
+              continue
+            }
+            $versions += [version]$tag.Substring(1)
+
+            $release = $releases | Where-Object { $_.tag_name -eq $tag -and -not $_.draft } | Select-Object -First 1
+            if (-not $release) { $problems += "Tag [$tag] has no published release" }
+            elseif (-not $release.immutable) { $problems += "Release [$tag] is not immutable" }
+          }
+
+          if ($versions.Count -gt 0) {
+            $highest = "v$($versions | Sort-Object -Descending | Select-Object -First 1)"
+            if ($latest -ne $highest) { $problems += "Latest release is [$latest] but the highest version is [$highest]" }
+          }
+
+          $problems | ForEach-Object { Write-Host "::error::$_" }
+          if ($problems.Count -gt 0) { exit 1 }
+          Write-Host "Checked $($tags.Count) versions, latest is [$latest]"
