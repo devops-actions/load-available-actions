@@ -1081,14 +1081,14 @@ var require_util = __commonJS({
         }
         const port = url.port != null ? url.port : url.protocol === "https:" ? 443 : 80;
         let origin = url.origin != null ? url.origin : `${url.protocol || ""}//${url.hostname || ""}:${port}`;
-        let path2 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
+        let path5 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
         if (origin[origin.length - 1] === "/") {
           origin = origin.slice(0, origin.length - 1);
         }
-        if (path2 && path2[0] !== "/") {
-          path2 = `/${path2}`;
+        if (path5 && path5[0] !== "/") {
+          path5 = `/${path5}`;
         }
-        return new URL(`${origin}${path2}`);
+        return new URL(`${origin}${path5}`);
       }
       if (!isHttpOrHttpsPrefixed(url.origin || url.protocol)) {
         throw new InvalidArgumentError("Invalid URL protocol: the URL must start with `http:` or `https:`.");
@@ -1539,39 +1539,39 @@ var require_diagnostics = __commonJS({
       });
       diagnosticsChannel.channel("undici:client:sendHeaders").subscribe((evt) => {
         const {
-          request: { method, path: path2, origin }
+          request: { method, path: path5, origin }
         } = evt;
-        debuglog("sending request to %s %s/%s", method, origin, path2);
+        debuglog("sending request to %s %s/%s", method, origin, path5);
       });
       diagnosticsChannel.channel("undici:request:headers").subscribe((evt) => {
         const {
-          request: { method, path: path2, origin },
+          request: { method, path: path5, origin },
           response: { statusCode }
         } = evt;
         debuglog(
           "received response to %s %s/%s - HTTP %d",
           method,
           origin,
-          path2,
+          path5,
           statusCode
         );
       });
       diagnosticsChannel.channel("undici:request:trailers").subscribe((evt) => {
         const {
-          request: { method, path: path2, origin }
+          request: { method, path: path5, origin }
         } = evt;
-        debuglog("trailers received from %s %s/%s", method, origin, path2);
+        debuglog("trailers received from %s %s/%s", method, origin, path5);
       });
       diagnosticsChannel.channel("undici:request:error").subscribe((evt) => {
         const {
-          request: { method, path: path2, origin },
+          request: { method, path: path5, origin },
           error: error2
         } = evt;
         debuglog(
           "request to %s %s/%s errored - %s",
           method,
           origin,
-          path2,
+          path5,
           error2.message
         );
       });
@@ -1620,9 +1620,9 @@ var require_diagnostics = __commonJS({
         });
         diagnosticsChannel.channel("undici:client:sendHeaders").subscribe((evt) => {
           const {
-            request: { method, path: path2, origin }
+            request: { method, path: path5, origin }
           } = evt;
-          debuglog("sending request to %s %s/%s", method, origin, path2);
+          debuglog("sending request to %s %s/%s", method, origin, path5);
         });
       }
       diagnosticsChannel.channel("undici:websocket:open").subscribe((evt) => {
@@ -1685,7 +1685,7 @@ var require_request = __commonJS({
     var kHandler = /* @__PURE__ */ Symbol("handler");
     var Request2 = class {
       constructor(origin, {
-        path: path2,
+        path: path5,
         method,
         body,
         headers,
@@ -1700,11 +1700,11 @@ var require_request = __commonJS({
         expectContinue,
         servername
       }, handler2) {
-        if (typeof path2 !== "string") {
+        if (typeof path5 !== "string") {
           throw new InvalidArgumentError("path must be a string");
-        } else if (path2[0] !== "/" && !(path2.startsWith("http://") || path2.startsWith("https://")) && method !== "CONNECT") {
+        } else if (path5[0] !== "/" && !(path5.startsWith("http://") || path5.startsWith("https://")) && method !== "CONNECT") {
           throw new InvalidArgumentError("path must be an absolute URL or start with a slash");
-        } else if (invalidPathRegex.test(path2)) {
+        } else if (invalidPathRegex.test(path5)) {
           throw new InvalidArgumentError("invalid request path");
         }
         if (typeof method !== "string") {
@@ -1770,7 +1770,7 @@ var require_request = __commonJS({
         this.completed = false;
         this.aborted = false;
         this.upgrade = upgrade || null;
-        this.path = query ? buildURL(path2, query) : path2;
+        this.path = query ? buildURL(path5, query) : path5;
         this.origin = origin;
         this.idempotent = idempotent == null ? method === "HEAD" || method === "GET" : idempotent;
         this.blocking = blocking == null ? false : blocking;
@@ -6463,7 +6463,7 @@ var require_client_h1 = __commonJS({
       return method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && method !== "TRACE" && method !== "CONNECT";
     }
     function writeH1(client, request2) {
-      const { method, path: path2, host, upgrade, blocking, reset } = request2;
+      const { method, path: path5, host, upgrade, blocking, reset } = request2;
       let { body, headers, contentLength } = request2;
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH" || method === "QUERY" || method === "PROPFIND" || method === "PROPPATCH";
       if (util.isFormDataLike(body)) {
@@ -6544,7 +6544,7 @@ var require_client_h1 = __commonJS({
       if (blocking) {
         socket[kBlocking] = true;
       }
-      let header = `${method} ${path2} HTTP/1.1\r
+      let header = `${method} ${path5} HTTP/1.1\r
 `;
       if (typeof host === "string") {
         header += `host: ${host}\r
@@ -7073,7 +7073,7 @@ var require_client_h2 = __commonJS({
     }
     function writeH2(client, request2) {
       const session = client[kHTTP2Session];
-      const { method, path: path2, host, upgrade, expectContinue, signal, headers: reqHeaders } = request2;
+      const { method, path: path5, host, upgrade, expectContinue, signal, headers: reqHeaders } = request2;
       let { body } = request2;
       if (upgrade) {
         util.errorRequest(client, request2, new Error("Upgrade not supported for H2"));
@@ -7170,7 +7170,7 @@ var require_client_h2 = __commonJS({
         });
         return true;
       }
-      headers[HTTP2_HEADER_PATH] = path2;
+      headers[HTTP2_HEADER_PATH] = path5;
       headers[HTTP2_HEADER_SCHEME] = "https";
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH";
       if (body && typeof body.read === "function") {
@@ -7523,9 +7523,9 @@ var require_redirect_handler = __commonJS({
           return this.handler.onHeaders(statusCode, headers, resume, statusText);
         }
         const { origin, pathname, search } = util.parseURL(new URL(this.location, this.opts.origin && new URL(this.opts.path, this.opts.origin)));
-        const path2 = search ? `${pathname}${search}` : pathname;
+        const path5 = search ? `${pathname}${search}` : pathname;
         this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, this.opts.origin !== origin);
-        this.opts.path = path2;
+        this.opts.path = path5;
         this.opts.origin = origin;
         this.opts.maxRedirections = 0;
         this.opts.query = null;
@@ -8764,10 +8764,10 @@ var require_proxy_agent = __commonJS({
         };
         const {
           origin,
-          path: path2 = "/",
+          path: path5 = "/",
           headers = {}
         } = opts;
-        opts.path = origin + path2;
+        opts.path = origin + path5;
         if (!("host" in headers) && !("Host" in headers)) {
           const { host } = new URL2(origin);
           headers.host = host;
@@ -10739,20 +10739,20 @@ var require_mock_utils = __commonJS({
       }
       return true;
     }
-    function safeUrl(path2) {
-      if (typeof path2 !== "string") {
-        return path2;
+    function safeUrl(path5) {
+      if (typeof path5 !== "string") {
+        return path5;
       }
-      const pathSegments = path2.split("?");
+      const pathSegments = path5.split("?");
       if (pathSegments.length !== 2) {
-        return path2;
+        return path5;
       }
       const qp = new URLSearchParams(pathSegments.pop());
       qp.sort();
       return [...pathSegments, qp.toString()].join("?");
     }
-    function matchKey(mockDispatch2, { path: path2, method, body, headers }) {
-      const pathMatch = matchValue(mockDispatch2.path, path2);
+    function matchKey(mockDispatch2, { path: path5, method, body, headers }) {
+      const pathMatch = matchValue(mockDispatch2.path, path5);
       const methodMatch = matchValue(mockDispatch2.method, method);
       const bodyMatch = typeof mockDispatch2.body !== "undefined" ? matchValue(mockDispatch2.body, body) : true;
       const headersMatch = matchHeaders(mockDispatch2, headers);
@@ -10774,7 +10774,7 @@ var require_mock_utils = __commonJS({
     function getMockDispatch(mockDispatches, key) {
       const basePath = key.query ? buildURL(key.path, key.query) : key.path;
       const resolvedPath = typeof basePath === "string" ? safeUrl(basePath) : basePath;
-      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path2 }) => matchValue(safeUrl(path2), resolvedPath));
+      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path5 }) => matchValue(safeUrl(path5), resolvedPath));
       if (matchedMockDispatches.length === 0) {
         throw new MockNotMatchedError(`Mock dispatch not matched for path '${resolvedPath}'`);
       }
@@ -10812,9 +10812,9 @@ var require_mock_utils = __commonJS({
       }
     }
     function buildKey(opts) {
-      const { path: path2, method, body, headers, query } = opts;
+      const { path: path5, method, body, headers, query } = opts;
       return {
-        path: path2,
+        path: path5,
         method,
         body,
         headers,
@@ -11277,10 +11277,10 @@ var require_pending_interceptors_formatter = __commonJS({
       }
       format(pendingInterceptors) {
         const withPrettyHeaders = pendingInterceptors.map(
-          ({ method, path: path2, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
+          ({ method, path: path5, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
             Method: method,
             Origin: origin,
-            Path: path2,
+            Path: path5,
             "Status code": statusCode,
             Persistent: persist ? PERSISTENT : NOT_PERSISTENT,
             Invocations: timesInvoked,
@@ -16159,9 +16159,9 @@ var require_util6 = __commonJS({
         }
       }
     }
-    function validateCookiePath(path2) {
-      for (let i2 = 0; i2 < path2.length; ++i2) {
-        const code = path2.charCodeAt(i2);
+    function validateCookiePath(path5) {
+      for (let i2 = 0; i2 < path5.length; ++i2) {
+        const code = path5.charCodeAt(i2);
         if (code < 32 || // exclude CTLs (0-31)
         code > 126 || // exclude DEL and non-ascii
         code === 59) {
@@ -19081,11 +19081,11 @@ var require_undici = __commonJS({
           if (typeof opts.path !== "string") {
             throw new InvalidArgumentError("invalid opts.path");
           }
-          let path2 = opts.path;
+          let path5 = opts.path;
           if (!opts.path.startsWith("/")) {
-            path2 = `/${path2}`;
+            path5 = `/${path5}`;
           }
-          url = new URL(util.parseOrigin(url).origin + path2);
+          url = new URL(util.parseOrigin(url).origin + path5);
         } else {
           if (!opts) {
             opts = typeof url === "object" ? url : {};
@@ -19153,102 +19153,6 @@ var require_undici = __commonJS({
     module2.exports.mockErrors = mockErrors;
     var { EventSource } = require_eventsource();
     module2.exports.EventSource = EventSource;
-  }
-});
-
-// node_modules/fast-content-type-parse/index.js
-var require_fast_content_type_parse = __commonJS({
-  "node_modules/fast-content-type-parse/index.js"(exports2, module2) {
-    "use strict";
-    var NullObject = function NullObject2() {
-    };
-    NullObject.prototype = /* @__PURE__ */ Object.create(null);
-    var paramRE = /; *([!#$%&'*+.^\w`|~-]+)=("(?:[\v\u0020\u0021\u0023-\u005b\u005d-\u007e\u0080-\u00ff]|\\[\v\u0020-\u00ff])*"|[!#$%&'*+.^\w`|~-]+) */gu;
-    var quotedPairRE = /\\([\v\u0020-\u00ff])/gu;
-    var mediaTypeRE = /^[!#$%&'*+.^\w|~-]+\/[!#$%&'*+.^\w|~-]+$/u;
-    var defaultContentType = { type: "", parameters: new NullObject() };
-    Object.freeze(defaultContentType.parameters);
-    Object.freeze(defaultContentType);
-    function parse2(header) {
-      if (typeof header !== "string") {
-        throw new TypeError("argument header is required and must be a string");
-      }
-      let index = header.indexOf(";");
-      const type = index !== -1 ? header.slice(0, index).trim() : header.trim();
-      if (mediaTypeRE.test(type) === false) {
-        throw new TypeError("invalid media type");
-      }
-      const result = {
-        type: type.toLowerCase(),
-        parameters: new NullObject()
-      };
-      if (index === -1) {
-        return result;
-      }
-      let key;
-      let match;
-      let value;
-      paramRE.lastIndex = index;
-      while (match = paramRE.exec(header)) {
-        if (match.index !== index) {
-          throw new TypeError("invalid parameter format");
-        }
-        index += match[0].length;
-        key = match[1].toLowerCase();
-        value = match[2];
-        if (value[0] === '"') {
-          value = value.slice(1, value.length - 1);
-          quotedPairRE.test(value) && (value = value.replace(quotedPairRE, "$1"));
-        }
-        result.parameters[key] = value;
-      }
-      if (index !== header.length) {
-        throw new TypeError("invalid parameter format");
-      }
-      return result;
-    }
-    function safeParse2(header) {
-      if (typeof header !== "string") {
-        return defaultContentType;
-      }
-      let index = header.indexOf(";");
-      const type = index !== -1 ? header.slice(0, index).trim() : header.trim();
-      if (mediaTypeRE.test(type) === false) {
-        return defaultContentType;
-      }
-      const result = {
-        type: type.toLowerCase(),
-        parameters: new NullObject()
-      };
-      if (index === -1) {
-        return result;
-      }
-      let key;
-      let match;
-      let value;
-      paramRE.lastIndex = index;
-      while (match = paramRE.exec(header)) {
-        if (match.index !== index) {
-          return defaultContentType;
-        }
-        index += match[0].length;
-        key = match[1].toLowerCase();
-        value = match[2];
-        if (value[0] === '"') {
-          value = value.slice(1, value.length - 1);
-          quotedPairRE.test(value) && (value = value.replace(quotedPairRE, "$1"));
-        }
-        result.parameters[key] = value;
-      }
-      if (index !== header.length) {
-        return defaultContentType;
-      }
-      return result;
-    }
-    module2.exports.default = { parse: parse2, safeParse: safeParse2 };
-    module2.exports.parse = parse2;
-    module2.exports.safeParse = safeParse2;
-    module2.exports.defaultContentType = defaultContentType;
   }
 });
 
@@ -24923,17 +24827,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path2) {
-      const ctrl = callVisitor(key, node, visitor, path2);
+    function visit_(key, node, visitor, path5) {
+      const ctrl = callVisitor(key, node, visitor, path5);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path2, ctrl);
-        return visit_(key, ctrl, visitor, path2);
+        replaceNode(key, path5, ctrl);
+        return visit_(key, ctrl, visitor, path5);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path2 = Object.freeze(path2.concat(node));
+          path5 = Object.freeze(path5.concat(node));
           for (let i2 = 0; i2 < node.items.length; ++i2) {
-            const ci = visit_(i2, node.items[i2], visitor, path2);
+            const ci = visit_(i2, node.items[i2], visitor, path5);
             if (typeof ci === "number")
               i2 = ci - 1;
             else if (ci === BREAK)
@@ -24944,13 +24848,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path2 = Object.freeze(path2.concat(node));
-          const ck = visit_("key", node.key, visitor, path2);
+          path5 = Object.freeze(path5.concat(node));
+          const ck = visit_("key", node.key, visitor, path5);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path2);
+          const cv = visit_("value", node.value, visitor, path5);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -24971,17 +24875,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path2) {
-      const ctrl = await callVisitor(key, node, visitor, path2);
+    async function visitAsync_(key, node, visitor, path5) {
+      const ctrl = await callVisitor(key, node, visitor, path5);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path2, ctrl);
-        return visitAsync_(key, ctrl, visitor, path2);
+        replaceNode(key, path5, ctrl);
+        return visitAsync_(key, ctrl, visitor, path5);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path2 = Object.freeze(path2.concat(node));
+          path5 = Object.freeze(path5.concat(node));
           for (let i2 = 0; i2 < node.items.length; ++i2) {
-            const ci = await visitAsync_(i2, node.items[i2], visitor, path2);
+            const ci = await visitAsync_(i2, node.items[i2], visitor, path5);
             if (typeof ci === "number")
               i2 = ci - 1;
             else if (ci === BREAK)
@@ -24992,13 +24896,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path2 = Object.freeze(path2.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path2);
+          path5 = Object.freeze(path5.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path5);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path2);
+          const cv = await visitAsync_("value", node.value, visitor, path5);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -25025,23 +24929,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path2) {
+    function callVisitor(key, node, visitor, path5) {
       if (typeof visitor === "function")
-        return visitor(key, node, path2);
+        return visitor(key, node, path5);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path2);
+        return visitor.Map?.(key, node, path5);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path2);
+        return visitor.Seq?.(key, node, path5);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path2);
+        return visitor.Pair?.(key, node, path5);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path2);
+        return visitor.Scalar?.(key, node, path5);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path2);
+        return visitor.Alias?.(key, node, path5);
       return void 0;
     }
-    function replaceNode(key, path2, node) {
-      const parent = path2[path2.length - 1];
+    function replaceNode(key, path5, node) {
+      const parent = path5[path5.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -25653,10 +25557,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path2, value) {
+    function collectionFromPath(schema, path5, value) {
       let v = value;
-      for (let i2 = path2.length - 1; i2 >= 0; --i2) {
-        const k = path2[i2];
+      for (let i2 = path5.length - 1; i2 >= 0; --i2) {
+        const k = path5[i2];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -25675,7 +25579,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path2) => path2 == null || typeof path2 === "object" && !!path2[Symbol.iterator]().next().done;
+    var isEmptyPath = (path5) => path5 == null || typeof path5 === "object" && !!path5[Symbol.iterator]().next().done;
     var Collection2 = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -25705,11 +25609,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path2, value) {
-        if (isEmptyPath(path2))
+      addIn(path5, value) {
+        if (isEmptyPath(path5))
           this.add(value);
         else {
-          const [key, ...rest] = path2;
+          const [key, ...rest] = path5;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -25723,8 +25627,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path2) {
-        const [key, ...rest] = path2;
+      deleteIn(path5) {
+        const [key, ...rest] = path5;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -25738,8 +25642,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path2, keepScalar) {
-        const [key, ...rest] = path2;
+      getIn(path5, keepScalar) {
+        const [key, ...rest] = path5;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -25757,8 +25661,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path2) {
-        const [key, ...rest] = path2;
+      hasIn(path5) {
+        const [key, ...rest] = path5;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -25768,8 +25672,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path2, value) {
-        const [key, ...rest] = path2;
+      setIn(path5, value) {
+        const [key, ...rest] = path5;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -28284,9 +28188,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path2, value) {
+      addIn(path5, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path2, value);
+          this.contents.addIn(path5, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -28361,14 +28265,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path2) {
-        if (Collection2.isEmptyPath(path2)) {
+      deleteIn(path5) {
+        if (Collection2.isEmptyPath(path5)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path2) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path5) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -28383,10 +28287,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path2, keepScalar) {
-        if (Collection2.isEmptyPath(path2))
+      getIn(path5, keepScalar) {
+        if (Collection2.isEmptyPath(path5))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path2, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path5, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -28397,10 +28301,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path2) {
-        if (Collection2.isEmptyPath(path2))
+      hasIn(path5) {
+        if (Collection2.isEmptyPath(path5))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path2) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path5) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -28417,13 +28321,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path2, value) {
-        if (Collection2.isEmptyPath(path2)) {
+      setIn(path5, value) {
+        if (Collection2.isEmptyPath(path5)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection2.collectionFromPath(this.schema, Array.from(path2), value);
+          this.contents = Collection2.collectionFromPath(this.schema, Array.from(path5), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path2, value);
+          this.contents.setIn(path5, value);
         }
       }
       /**
@@ -30384,9 +30288,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path2) => {
+    visit.itemAtPath = (cst, path5) => {
       let item = cst;
-      for (const [field, index] of path2) {
+      for (const [field, index] of path5) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -30395,23 +30299,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path2) => {
-      const parent = visit.itemAtPath(cst, path2.slice(0, -1));
-      const field = path2[path2.length - 1][0];
+    visit.parentCollection = (cst, path5) => {
+      const parent = visit.itemAtPath(cst, path5.slice(0, -1));
+      const field = path5[path5.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path2, item, visitor) {
-      let ctrl = visitor(item, path2);
+    function _visit(path5, item, visitor) {
+      let ctrl = visitor(item, path5);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i2 = 0; i2 < token.items.length; ++i2) {
-            const ci = _visit(Object.freeze(path2.concat([[field, i2]])), token.items[i2], visitor);
+            const ci = _visit(Object.freeze(path5.concat([[field, i2]])), token.items[i2], visitor);
             if (typeof ci === "number")
               i2 = ci - 1;
             else if (ci === BREAK)
@@ -30422,10 +30326,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path2);
+            ctrl = ctrl(item, path5);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path2) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path5) : ctrl;
     }
     exports2.visit = visit;
   }
@@ -31727,14 +31631,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs6 = this.flowScalar(this.type);
+              const fs8 = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map.items.push({ start, key: fs6, sep: [] });
+                map.items.push({ start, key: fs8, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs6);
+                this.stack.push(fs8);
               } else {
-                Object.assign(it, { key: fs6, sep: [] });
+                Object.assign(it, { key: fs8, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -31862,13 +31766,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs6 = this.flowScalar(this.type);
+              const fs8 = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs6, sep: [] });
+                fc.items.push({ start: [], key: fs8, sep: [] });
               else if (it.sep)
-                this.stack.push(fs6);
+                this.stack.push(fs8);
               else
-                Object.assign(it, { key: fs6, sep: [] });
+                Object.assign(it, { key: fs8, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -32076,7 +31980,7 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse2(src, reviver, options) {
+    function parse3(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
@@ -32117,7 +32021,7 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document.Document(value, _replacer, options).toString(options);
     }
-    exports2.parse = parse2;
+    exports2.parse = parse3;
     exports2.parseAllDocuments = parseAllDocuments;
     exports2.parseDocument = parseDocument;
     exports2.stringify = stringify;
@@ -37437,7 +37341,8 @@ var main_exports = {};
 __export(main_exports, {
   ActionContent: () => ActionContent,
   ContentBase: () => ContentBase,
-  WorkflowContent: () => WorkflowContent
+  WorkflowContent: () => WorkflowContent,
+  completed: () => completed
 });
 module.exports = __toCommonJS(main_exports);
 
@@ -37905,6 +37810,9 @@ var ExitCode;
   ExitCode2[ExitCode2["Success"] = 0] = "Success";
   ExitCode2[ExitCode2["Failure"] = 1] = "Failure";
 })(ExitCode || (ExitCode = {}));
+function setSecret(secret) {
+  issueCommand("add-mask", {}, secret);
+}
 function getInput(name, options) {
   const val = process.env[`INPUT_${name.replace(/ /g, "_").toUpperCase()}`] || "";
   if (options && options.required && !val) {
@@ -38192,7 +38100,7 @@ function isKeyOperator(operator) {
 function getValues(context, operator, key, modifier) {
   var value = context[key], result = [];
   if (isDefined(value) && value !== "") {
-    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    if (typeof value === "string" || typeof value === "number" || typeof value === "bigint" || typeof value === "boolean") {
       value = value.toString();
       if (modifier && modifier !== "*") {
         value = value.substring(0, parseInt(modifier, 10));
@@ -38268,7 +38176,9 @@ function expand(template, context) {
         }
         expression.split(/,/g).forEach(function(variable) {
           var tmp = /([^:\*]*)(?::(\d+)|(\*))?/.exec(variable);
-          values.push(getValues(context, operator, tmp[1], tmp[2] || tmp[3]));
+          values.push(
+            ...getValues(context, operator, tmp[1], tmp[2] || tmp[3])
+          );
         });
         if (operator && operator !== "+") {
           var separator = ",";
@@ -38370,8 +38280,551 @@ function withDefaults(oldDefaults, newDefaults) {
 }
 var endpoint = withDefaults(null, DEFAULTS);
 
-// node_modules/@octokit/request/dist-bundle/index.js
-var import_fast_content_type_parse = __toESM(require_fast_content_type_parse(), 1);
+// node_modules/content-type/dist/index.js
+var SP = 32;
+var HTAB = 9;
+var SEMI = 59;
+var EQ = 61;
+var DQUOTE = 34;
+var BSLASH = 92;
+var COMMA = 44;
+var LOWER_CASE = 1;
+var OWS = 2;
+var SEMI_FLAG = 4;
+var COMMA_FLAG = 8;
+var TOKEN_FLAG = 16;
+var NON_ASCII = 65280;
+var CASE_FLAGS = LOWER_CASE | NON_ASCII;
+var CHAR_MAP = new Uint8Array(256);
+CHAR_MAP[HTAB] |= OWS;
+CHAR_MAP[SP] |= OWS;
+CHAR_MAP[SEMI] |= SEMI_FLAG;
+CHAR_MAP[COMMA] |= COMMA_FLAG;
+for (let code = 128; code <= 255; code++) {
+  CHAR_MAP[code] |= LOWER_CASE;
+}
+for (const char of "!#$%&'*+-.^_`|~") {
+  CHAR_MAP[char.charCodeAt(0)] |= TOKEN_FLAG;
+}
+for (let code = 48; code <= 57; code++) {
+  CHAR_MAP[code] |= TOKEN_FLAG;
+}
+for (let code = 65; code <= 90; code++) {
+  CHAR_MAP[code] |= LOWER_CASE | TOKEN_FLAG;
+}
+for (let code = 97; code <= 122; code++) {
+  CHAR_MAP[code] |= TOKEN_FLAG;
+}
+var NullObject = /* @__PURE__ */ (() => {
+  const C = function() {
+  };
+  C.prototype = /* @__PURE__ */ Object.create(null);
+  return C;
+})();
+function parse2(header, options) {
+  const stopFlags = SEMI_FLAG | (options?.comma === true ? COMMA_FLAG : 0);
+  const len = header.length;
+  let valueStart = options?.start ?? 0;
+  while ((CHAR_MAP[header.charCodeAt(valueStart)] & OWS) !== 0) {
+    valueStart++;
+  }
+  let index = valueStart;
+  let typeFlags = 0;
+  let whitespace = -1;
+  let stop = options?.parameters === false ? COMMA_FLAG : 0;
+  while (index < len) {
+    const code = header.charCodeAt(index);
+    const flags = CHAR_MAP[code];
+    if ((flags & stopFlags) !== 0) {
+      stop |= flags & COMMA_FLAG;
+      break;
+    }
+    if ((flags & OWS) !== 0) {
+      if (whitespace === -1)
+        whitespace = index;
+    } else {
+      whitespace = -1;
+    }
+    typeFlags |= code & NON_ASCII | flags;
+    index++;
+  }
+  const valueEnd = whitespace === -1 ? index : whitespace;
+  const value = header.slice(valueStart, valueEnd);
+  const type = (typeFlags & CASE_FLAGS) === 0 ? value : value.toLowerCase();
+  if (index === len || stop !== 0) {
+    return { type, index, parameters: new NullObject() };
+  }
+  return parseParameters(header, type, index, len, stopFlags);
+}
+function parseParameters(header, type, index, len, stopFlags) {
+  const parameters = new NullObject();
+  parameter: while (index < len) {
+    index++;
+    while ((CHAR_MAP[header.charCodeAt(index)] & OWS) !== 0) {
+      index++;
+    }
+    const keyStart = index;
+    let keyFlags = 0;
+    let keyWhitespace = -1;
+    while (index < len) {
+      const code = header.charCodeAt(index);
+      const flags = CHAR_MAP[code];
+      if ((flags & stopFlags) !== 0) {
+        if ((flags & COMMA_FLAG) !== 0)
+          break parameter;
+        continue parameter;
+      }
+      if (code === EQ) {
+        const keyEnd = keyWhitespace === -1 ? index : keyWhitespace;
+        const value = header.slice(keyStart, keyEnd);
+        const key = (keyFlags & CASE_FLAGS) === 0 ? value : value.toLowerCase();
+        index++;
+        while ((CHAR_MAP[header.charCodeAt(index)] & OWS) !== 0) {
+          index++;
+        }
+        if (index < len && header.charCodeAt(index) === DQUOTE) {
+          const quotedStart = ++index;
+          let escaped = false;
+          while (index < len) {
+            const code2 = header.charCodeAt(index);
+            if (code2 === DQUOTE) {
+              if (parameters[key] === void 0) {
+                parameters[key] = escaped ? unescapeQuotedPairs(header, quotedStart, index) : header.slice(quotedStart, index);
+              }
+              index++;
+              let stop2 = 0;
+              while (index < len) {
+                const code3 = header.charCodeAt(index);
+                const flags2 = CHAR_MAP[code3];
+                if ((flags2 & stopFlags) !== 0) {
+                  stop2 = flags2 & COMMA_FLAG;
+                  break;
+                }
+                index++;
+              }
+              if (stop2 !== 0)
+                break parameter;
+              continue parameter;
+            }
+            if (code2 === BSLASH && index + 1 < len) {
+              escaped = true;
+              index += 2;
+              continue;
+            }
+            index++;
+          }
+          continue parameter;
+        }
+        const valueStart = index;
+        let stop = 0;
+        let valueWhitespace = -1;
+        while (index < len) {
+          const code2 = header.charCodeAt(index);
+          const flags2 = CHAR_MAP[code2];
+          if ((flags2 & stopFlags) !== 0) {
+            stop = flags2 & COMMA_FLAG;
+            break;
+          }
+          if ((flags2 & OWS) !== 0) {
+            if (valueWhitespace === -1)
+              valueWhitespace = index;
+          } else {
+            valueWhitespace = -1;
+          }
+          index++;
+        }
+        if (parameters[key] === void 0) {
+          const valueEnd = valueWhitespace === -1 ? index : valueWhitespace;
+          parameters[key] = header.slice(valueStart, valueEnd);
+        }
+        if (stop !== 0)
+          break parameter;
+        continue parameter;
+      }
+      if ((flags & OWS) !== 0) {
+        if (keyWhitespace === -1)
+          keyWhitespace = index;
+      } else {
+        keyWhitespace = -1;
+      }
+      keyFlags |= code & NON_ASCII | flags;
+      index++;
+    }
+  }
+  return { type, index, parameters };
+}
+function unescapeQuotedPairs(str, start, end) {
+  let result = "";
+  for (let index = start; index < end; index++) {
+    if (str.charCodeAt(index) === BSLASH) {
+      result += str.slice(start, index);
+      start = ++index;
+    }
+  }
+  return result + str.slice(start, end);
+}
+
+// node_modules/json-with-bigint/json-with-bigint.js
+var intRegex = /^-?\d+$/;
+var noiseValue = /^-?\d+n+$/;
+var originalStringify = JSON.stringify;
+var originalParse = JSON.parse;
+var customFormat = /^-?\d+n$/;
+var bigIntsStringify = /([\[:])?"(-?\d+)n"($|\s*[,\}\]])/g;
+var noiseStringify = /([\[:])?("-?\d+n+)n("$|"\s*[,\}\]])/g;
+var isUnstringifiable = (val) => val === void 0 || typeof val === "function" || typeof val === "symbol";
+var isRawJSON = (val) => typeof JSON.isRawJSON === "function" && JSON.isRawJSON(val);
+var decodeMarkedString = (value) => {
+  if (typeof value !== "string") return value;
+  if (customFormat.test(value)) return BigInt(value.slice(0, -1));
+  if (noiseValue.test(value)) return value.slice(0, -1);
+  return value;
+};
+var applyUserReviver = (reviver, thisArg, key, value, context) => {
+  if (typeof reviver !== "function") return value;
+  return reviver.call(thisArg, key, value, context);
+};
+var stringifyIteratively = (rootValue, replacer, spaceParam) => {
+  let space = "";
+  if (typeof spaceParam === "number") {
+    space = " ".repeat(Math.min(10, Math.max(0, Math.floor(spaceParam))));
+  } else if (typeof spaceParam === "string") {
+    space = spaceParam.slice(0, 10);
+  }
+  const isFunctionReplacer = typeof replacer === "function";
+  const propertyList = Array.isArray(replacer) ? new Set(replacer.map(String)) : null;
+  const supportsRawJSON = "rawJSON" in JSON;
+  const prepareVal = (parent, key, val) => {
+    const isObject2 = val !== null && typeof val === "object";
+    const hasToJSON = isObject2 && typeof val.toJSON === "function";
+    if (hasToJSON) {
+      val = val.toJSON(key);
+    }
+    if (isFunctionReplacer) {
+      val = replacer.call(parent, key, val);
+    }
+    const isPostReplacerObject = val !== null && typeof val === "object";
+    if (isPostReplacerObject) {
+      const isPrimitiveWrapper = val instanceof Number || val instanceof String || val instanceof Boolean;
+      if (isPrimitiveWrapper) {
+        val = val.valueOf();
+      }
+    }
+    if (!supportsRawJSON && typeof val === "string" && noiseValue.test(val)) {
+      return val + "n";
+    }
+    if (typeof val === "bigint") {
+      if (supportsRawJSON) return JSON.rawJSON(val.toString());
+      return val.toString() + "n";
+    }
+    return val;
+  };
+  const rootProcessed = prepareVal({ "": rootValue }, "", rootValue);
+  if (isUnstringifiable(rootProcessed)) {
+    return void 0;
+  }
+  const isRootPrimitive = rootProcessed === null || typeof rootProcessed !== "object";
+  const isRootNativeRawJSON = isRawJSON(rootProcessed);
+  if (isRootPrimitive || isRootNativeRawJSON) {
+    return originalStringify(rootProcessed);
+  }
+  const createStackNode = (parent, key, val) => {
+    const isArray = Array.isArray(val);
+    return {
+      parent,
+      key,
+      val,
+      isArray,
+      length: isArray ? val.length : 0,
+      keys: isArray ? null : Object.keys(val),
+      index: 0,
+      first: true
+    };
+  };
+  const chunks = [];
+  let level = 0;
+  const stack = [createStackNode({ "": rootProcessed }, "", rootProcessed)];
+  const visited = new WeakSet([rootProcessed]);
+  while (stack.length > 0) {
+    const node = stack[stack.length - 1];
+    if (node.index === 0) {
+      chunks.push(node.isArray ? "[" : "{");
+      level++;
+    }
+    let isDone = false;
+    if (node.isArray) {
+      if (node.index < node.length) {
+        if (!node.first) chunks.push(",");
+        if (space) chunks.push("\n" + space.repeat(level));
+        const childRaw = node.val[node.index];
+        const childVal = prepareVal(node.val, String(node.index), childRaw);
+        if (isUnstringifiable(childVal)) {
+          chunks.push("null");
+          node.first = false;
+          node.index++;
+        } else {
+          const isComplexObject = childVal !== null && typeof childVal === "object";
+          const isNativeRaw = isRawJSON(childVal);
+          if (isComplexObject && !isNativeRaw) {
+            if (visited.has(childVal)) {
+              throw new TypeError("Converting circular structure to JSON");
+            }
+            visited.add(childVal);
+            stack.push(createStackNode(node.val, String(node.index), childVal));
+            node.first = false;
+            node.index++;
+          } else {
+            chunks.push(originalStringify(childVal));
+            node.first = false;
+            node.index++;
+          }
+        }
+      } else {
+        isDone = true;
+      }
+    } else {
+      while (node.index < node.keys.length) {
+        const k = node.keys[node.index++];
+        const isFilteredOutByArray = propertyList && !propertyList.has(k);
+        if (isFilteredOutByArray) continue;
+        const childRaw = node.val[k];
+        const childVal = prepareVal(node.val, k, childRaw);
+        if (isUnstringifiable(childVal)) continue;
+        if (!node.first) chunks.push(",");
+        if (space) {
+          chunks.push("\n" + space.repeat(level) + originalStringify(k) + ": ");
+        } else {
+          chunks.push(originalStringify(k) + ":");
+        }
+        const isComplexObject = childVal !== null && typeof childVal === "object";
+        const isNativeRaw = isRawJSON(childVal);
+        if (isComplexObject && !isNativeRaw) {
+          if (visited.has(childVal)) {
+            throw new TypeError("Converting circular structure to JSON");
+          }
+          visited.add(childVal);
+          stack.push(createStackNode(node.val, k, childVal));
+          node.first = false;
+          break;
+        } else {
+          chunks.push(originalStringify(childVal));
+          node.first = false;
+        }
+      }
+      const isNodeFullyProcessed = node.index >= node.keys.length && stack[stack.length - 1] === node;
+      if (isNodeFullyProcessed) {
+        isDone = true;
+      }
+    }
+    if (isDone) {
+      level--;
+      if (!node.first && space) chunks.push("\n" + space.repeat(level));
+      chunks.push(node.isArray ? "]" : "}");
+      visited.delete(node.val);
+      stack.pop();
+    }
+  }
+  return chunks.join("");
+};
+var createStringifyReplacer = (replacer, mapBigInt, markNoise) => {
+  const isFunctionReplacer = typeof replacer === "function";
+  const propertyList = Array.isArray(replacer) ? new Set(replacer.map(String)) : null;
+  let isTopLevel = true;
+  return function(key, val) {
+    const isPlainHolderObject = typeof this === "object" && this !== null && !Array.isArray(this);
+    const isFilteredKey = !isTopLevel && propertyList !== null && isPlainHolderObject && !propertyList.has(String(key));
+    isTopLevel = false;
+    if (isFilteredKey) return void 0;
+    if (isFunctionReplacer) {
+      val = replacer.call(this, key, val);
+    }
+    if (markNoise && typeof val === "string" && noiseValue.test(val)) {
+      return val + "n";
+    }
+    if (typeof val === "bigint") {
+      return mapBigInt(val);
+    }
+    return val;
+  };
+};
+var JSONStringify = (value, replacer, space) => {
+  try {
+    const supportsRawJSON = "rawJSON" in JSON;
+    if (supportsRawJSON) {
+      return originalStringify(
+        value,
+        createStringifyReplacer(
+          replacer,
+          (val) => JSON.rawJSON(val.toString()),
+          false
+        ),
+        space
+      );
+    }
+    if (!value && typeof value !== "bigint") {
+      return originalStringify(value, replacer, space);
+    }
+    const convertedToCustomJSON = originalStringify(
+      value,
+      createStringifyReplacer(replacer, (val) => val.toString() + "n", true),
+      space
+    );
+    if (convertedToCustomJSON === void 0) return void 0;
+    const processedJSON = convertedToCustomJSON.replace(
+      bigIntsStringify,
+      "$1$2$3"
+    );
+    return processedJSON.replace(noiseStringify, "$1$2$3");
+  } catch (error2) {
+    if (error2 instanceof RangeError) {
+      const convertedJSON = stringifyIteratively(value, replacer, space);
+      if (convertedJSON === void 0) return void 0;
+      const supportsRawJSON = "rawJSON" in JSON;
+      if (supportsRawJSON) return convertedJSON;
+      const processedJSON = convertedJSON.replace(bigIntsStringify, "$1$2$3");
+      return processedJSON.replace(noiseStringify, "$1$2$3");
+    }
+    throw error2;
+  }
+};
+var featureCache = /* @__PURE__ */ new Map();
+var isContextSourceSupported = () => {
+  const parseFingerprint = JSON.parse.toString();
+  if (featureCache.has(parseFingerprint)) {
+    return featureCache.get(parseFingerprint);
+  }
+  try {
+    const result = JSON.parse(
+      "1",
+      (_, __, context) => !!context?.source && context.source === "1"
+    );
+    featureCache.set(parseFingerprint, result);
+    return result;
+  } catch {
+    featureCache.set(parseFingerprint, false);
+    return false;
+  }
+};
+var convertMarkedBigIntsReviver = function(key, value, context, userReviver) {
+  value = decodeMarkedString(value);
+  return applyUserReviver(userReviver, this, key, value, context);
+};
+var JSONParseV2 = (text, reviver) => {
+  return JSON.parse(text, function(key, value, context) {
+    const isNumber = typeof value === "number";
+    const isBigNumber = isNumber && (value > Number.MAX_SAFE_INTEGER || value < Number.MIN_SAFE_INTEGER);
+    const hasSource = context !== void 0 && typeof context.source === "string";
+    const isIntSource = hasSource && intRegex.test(context.source);
+    const isBigInt = isBigNumber && isIntSource;
+    if (isBigInt) value = BigInt(context.source);
+    return applyUserReviver(reviver, this, key, value, context);
+  });
+};
+var MAX_INT = Number.MAX_SAFE_INTEGER.toString();
+var MAX_DIGITS = MAX_INT.length;
+var stringsOrLargeNumbers = /"(?:[^"\\]|\\.)*"|-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/g;
+var noiseValueWithQuotes = /^"-?\d+n+"$/;
+var jsonWhitespace = /* @__PURE__ */ new Set([" ", "	", "\r", "\n"]);
+var isFollowedByColon = (text, startIndex) => {
+  let index = startIndex;
+  while (jsonWhitespace.has(text[index])) {
+    index++;
+  }
+  return text[index] === ":";
+};
+var applyReviverIteratively = (parsed, userReviver) => {
+  const rootHolder = { "": parsed };
+  const stack = [{ parent: rootHolder, key: "", visited: false }];
+  while (stack.length > 0) {
+    const node = stack[stack.length - 1];
+    if (!node.visited) {
+      node.visited = true;
+      const value = node.parent[node.key];
+      const isComplexObject = value !== null && typeof value === "object";
+      if (isComplexObject) {
+        const keys = Object.keys(value);
+        for (let i2 = keys.length - 1; i2 >= 0; i2--) {
+          stack.push({ parent: value, key: keys[i2], visited: false });
+        }
+      }
+    } else {
+      const { parent, key } = node;
+      let value = decodeMarkedString(parent[key]);
+      value = applyUserReviver(userReviver, parent, key, value);
+      const isDeleted = value === void 0;
+      if (isDeleted) {
+        Reflect.deleteProperty(parent, key);
+      } else {
+        Reflect.defineProperty(parent, key, {
+          value,
+          writable: true,
+          enumerable: true,
+          configurable: true
+        });
+      }
+      stack.pop();
+    }
+  }
+  return rootHolder[""];
+};
+var serializeBigInts = (text) => {
+  return text.replace(
+    stringsOrLargeNumbers,
+    (match, digits, fractional, exponential, offset) => {
+      const isString = match[0] === '"';
+      const isNoise = isString && noiseValueWithQuotes.test(match);
+      if (isNoise) {
+        const afterMatch = offset + match.length;
+        const isPropertyName = isFollowedByColon(text, afterMatch);
+        if (isPropertyName) return match;
+        return match.slice(0, -1) + 'n"';
+      }
+      const hasFractionalOrExponential = fractional || exponential;
+      const isLessThanMaxSafeInt = digits && (digits.length < MAX_DIGITS || digits.length === MAX_DIGITS && digits <= MAX_INT);
+      const isStandardValue = isString || hasFractionalOrExponential || isLessThanMaxSafeInt;
+      if (isStandardValue) return match;
+      return '"' + match + 'n"';
+    }
+  );
+};
+var createGuardedReviver = (reviver, onError) => {
+  if (typeof reviver !== "function") return reviver;
+  return function(...args) {
+    try {
+      return Reflect.apply(reviver, this, args);
+    } catch (error2) {
+      onError();
+      throw error2;
+    }
+  };
+};
+var JSONParse = (text, reviver) => {
+  if (typeof text !== "string" || !text) return originalParse(text, reviver);
+  let reviverFailed = false;
+  const guardedReviver = createGuardedReviver(reviver, () => {
+    reviverFailed = true;
+  });
+  try {
+    if (isContextSourceSupported()) return JSONParseV2(text, guardedReviver);
+    const serializedData = serializeBigInts(text);
+    return originalParse(serializedData, function(key, value, context) {
+      return convertMarkedBigIntsReviver.call(
+        this,
+        key,
+        value,
+        context,
+        guardedReviver
+      );
+    });
+  } catch (error2) {
+    if (error2 instanceof RangeError && !reviverFailed) {
+      const serializedData = serializeBigInts(text);
+      const parsed = originalParse(serializedData);
+      return applyReviverIteratively(parsed, reviver);
+    }
+    throw error2;
+  }
+};
 
 // node_modules/@octokit/request-error/dist-src/index.js
 var RequestError = class extends Error {
@@ -38413,7 +38866,7 @@ var RequestError = class extends Error {
 };
 
 // node_modules/@octokit/request/dist-bundle/index.js
-var VERSION2 = "10.0.7";
+var VERSION2 = "10.0.19";
 var defaults_default = {
   headers: {
     "user-agent": `octokit-request.js/${VERSION2} ${getUserAgent()}`
@@ -38437,7 +38890,7 @@ async function fetchWrapper(requestOptions) {
   }
   const log = requestOptions.request?.log || console;
   const parseSuccessResponseBody = requestOptions.request?.parseSuccessResponseBody !== false;
-  const body = isPlainObject2(requestOptions.body) || Array.isArray(requestOptions.body) ? JSON.stringify(requestOptions.body) : requestOptions.body;
+  const body = isPlainObject2(requestOptions.body) || Array.isArray(requestOptions.body) ? JSONStringify(requestOptions.body) : requestOptions.body;
   const requestHeaders = Object.fromEntries(
     Object.entries(requestOptions.headers).map(([name, value]) => [
       name,
@@ -38480,10 +38933,7 @@ async function fetchWrapper(requestOptions) {
   }
   const status = fetchResponse.status;
   const url = fetchResponse.url;
-  const responseHeaders = {};
-  for (const [key, value] of fetchResponse.headers) {
-    responseHeaders[key] = value;
-  }
+  const responseHeaders = Object.fromEntries(fetchResponse.headers);
   const octokitResponse = {
     url,
     status,
@@ -38531,16 +38981,19 @@ async function getResponseData(response) {
   if (!contentType) {
     return response.text().catch(noop);
   }
-  const mimetype = (0, import_fast_content_type_parse.safeParse)(contentType);
+  const mimetype = parse2(contentType);
   if (isJSONResponse(mimetype)) {
     let text = "";
     try {
       text = await response.text();
-      return JSON.parse(text);
+      return JSONParse(text);
     } catch (err) {
       return text;
     }
-  } else if (mimetype.type.startsWith("text/") || mimetype.parameters.charset?.toLowerCase() === "utf-8") {
+  } else if (mimetype.type.startsWith("text/") || // `application/octet-stream` is the canonical "arbitrary binary" type
+  // (RFC 2046) and must never be decoded as text, even when the response
+  // carries a (misleading) `charset=utf-8` parameter — see #751.
+  mimetype.parameters.charset?.toLowerCase() === "utf-8" && mimetype.type !== "application/octet-stream") {
     return response.text().catch(noop);
   } else {
     return response.arrayBuffer().catch(
@@ -38550,7 +39003,7 @@ async function getResponseData(response) {
   }
 }
 function isJSONResponse(mimetype) {
-  return mimetype.type === "application/json" || mimetype.type === "application/scim+json";
+  return mimetype.type === "application/json" || mimetype.type === "application/graphql-response+json" || mimetype.type === "application/scim+json";
 }
 function toErrorMessage(data) {
   if (typeof data === "string") {
@@ -38559,11 +39012,12 @@ function toErrorMessage(data) {
   if (data instanceof ArrayBuffer) {
     return "Unknown error";
   }
-  if ("message" in data) {
-    const suffix = "documentation_url" in data ? ` - ${data.documentation_url}` : "";
-    return Array.isArray(data.errors) ? `${data.message}: ${data.errors.map((v) => JSON.stringify(v)).join(", ")}${suffix}` : `${data.message}${suffix}`;
+  if (typeof data === "object" && data !== null && "message" in data) {
+    const objectData = data;
+    const suffix = "documentation_url" in objectData ? ` - ${objectData.documentation_url}` : "";
+    return Array.isArray(objectData.errors) ? `${objectData.message}: ${objectData.errors.map((v) => JSONStringify(v)).join(", ")}${suffix}` : `${objectData.message}${suffix}`;
   }
-  return `Unknown error: ${JSON.stringify(data)}`;
+  return `Unknown error: ${JSONStringify(data)}`;
 }
 function withDefaults2(oldEndpoint, newDefaults) {
   const endpoint2 = oldEndpoint.defaults(newDefaults);
@@ -38608,6 +39062,9 @@ var GraphqlResponseError = class extends Error {
       Error.captureStackTrace(this, this.constructor);
     }
   }
+  request;
+  headers;
+  response;
   name = "GraphqlResponseError";
   errors;
   data;
@@ -38743,7 +39200,7 @@ var createTokenAuth = function createTokenAuth2(token) {
 };
 
 // node_modules/@octokit/core/dist-src/version.js
-var VERSION4 = "7.0.6";
+var VERSION4 = "7.0.8";
 
 // node_modules/@octokit/core/dist-src/index.js
 var noop2 = () => {
@@ -38996,7 +39453,7 @@ function paginateRest(octokit) {
 paginateRest.VERSION = VERSION5;
 
 // node_modules/@octokit/plugin-paginate-graphql/dist-bundle/index.js
-var generateMessage = (path2, cursorValue) => `The cursor at "${path2.join(
+var generateMessage = (path5, cursorValue) => `The cursor at "${path5.join(
   ","
 )}" did not change its value "${cursorValue}" after a page transition. Please make sure your that your query is set up correctly.`;
 var MissingCursorChange = class extends Error {
@@ -39037,9 +39494,9 @@ function findPaginatedResourcePath(responseData) {
   }
   return paginatedResourcePath;
 }
-var deepFindPathToProperty = (object, searchProp, path2 = []) => {
+var deepFindPathToProperty = (object, searchProp, path5 = []) => {
   for (const key of Object.keys(object)) {
-    const currentPath = [...path2, key];
+    const currentPath = [...path5, key];
     const currentValue = object[key];
     if (isObject(currentValue)) {
       if (currentValue.hasOwnProperty(searchProp)) {
@@ -39057,12 +39514,12 @@ var deepFindPathToProperty = (object, searchProp, path2 = []) => {
   }
   return [];
 };
-var get = (object, path2) => {
-  return path2.reduce((current, nextProperty) => current[nextProperty], object);
+var get = (object, path5) => {
+  return path5.reduce((current, nextProperty) => current[nextProperty], object);
 };
-var set = (object, path2, mutator) => {
-  const lastProperty = path2[path2.length - 1];
-  const parentPath = [...path2].slice(0, -1);
+var set = (object, path5, mutator) => {
+  const lastProperty = path5[path5.length - 1];
+  const parentPath = [...path5].slice(0, -1);
   const parent = get(object, parentPath);
   if (typeof mutator === "function") {
     parent[lastProperty] = mutator(parent[lastProperty]);
@@ -39114,22 +39571,22 @@ var mergeResponses = (response1, response2) => {
   if (Object.keys(response1).length === 0) {
     return Object.assign(response1, response2);
   }
-  const path2 = findPaginatedResourcePath(response1);
-  const nodesPath = [...path2, "nodes"];
+  const path5 = findPaginatedResourcePath(response1);
+  const nodesPath = [...path5, "nodes"];
   const newNodes = get(response2, nodesPath);
   if (newNodes) {
     set(response1, nodesPath, (values) => {
       return [...values, ...newNodes];
     });
   }
-  const edgesPath = [...path2, "edges"];
+  const edgesPath = [...path5, "edges"];
   const newEdges = get(response2, edgesPath);
   if (newEdges) {
     set(response1, edgesPath, (values) => {
       return [...values, ...newEdges];
     });
   }
-  const pageInfoPath = [...path2, "pageInfo"];
+  const pageInfoPath = [...path5, "pageInfo"];
   set(response1, pageInfoPath, get(response2, pageInfoPath));
   return response1;
 };
@@ -39157,7 +39614,7 @@ function paginateGraphQL(octokit) {
 }
 
 // node_modules/@octokit/plugin-rest-endpoint-methods/dist-src/version.js
-var VERSION6 = "17.0.0";
+var VERSION6 = "18.0.0";
 
 // node_modules/@octokit/plugin-rest-endpoint-methods/dist-src/generated/endpoints.js
 var Endpoints = {
@@ -39285,6 +39742,24 @@ var Endpoints = {
       "POST /repos/{owner}/{repo}/actions/runners/generate-jitconfig"
     ],
     getActionsCacheList: ["GET /repos/{owner}/{repo}/actions/caches"],
+    getActionsCacheRetentionLimitForEnterprise: [
+      "GET /enterprises/{enterprise}/actions/cache/retention-limit"
+    ],
+    getActionsCacheRetentionLimitForOrganization: [
+      "GET /organizations/{org}/actions/cache/retention-limit"
+    ],
+    getActionsCacheRetentionLimitForRepository: [
+      "GET /repos/{owner}/{repo}/actions/cache/retention-limit"
+    ],
+    getActionsCacheStorageLimitForEnterprise: [
+      "GET /enterprises/{enterprise}/actions/cache/storage-limit"
+    ],
+    getActionsCacheStorageLimitForOrganization: [
+      "GET /organizations/{org}/actions/cache/storage-limit"
+    ],
+    getActionsCacheStorageLimitForRepository: [
+      "GET /repos/{owner}/{repo}/actions/cache/storage-limit"
+    ],
     getActionsCacheUsage: ["GET /repos/{owner}/{repo}/actions/cache/usage"],
     getActionsCacheUsageByRepoForOrg: [
       "GET /orgs/{org}/actions/cache/usage-by-repository"
@@ -39474,6 +39949,24 @@ var Endpoints = {
     reviewPendingDeploymentsForRun: [
       "POST /repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments"
     ],
+    setActionsCacheRetentionLimitForEnterprise: [
+      "PUT /enterprises/{enterprise}/actions/cache/retention-limit"
+    ],
+    setActionsCacheRetentionLimitForOrganization: [
+      "PUT /organizations/{org}/actions/cache/retention-limit"
+    ],
+    setActionsCacheRetentionLimitForRepository: [
+      "PUT /repos/{owner}/{repo}/actions/cache/retention-limit"
+    ],
+    setActionsCacheStorageLimitForEnterprise: [
+      "PUT /enterprises/{enterprise}/actions/cache/storage-limit"
+    ],
+    setActionsCacheStorageLimitForOrganization: [
+      "PUT /organizations/{org}/actions/cache/storage-limit"
+    ],
+    setActionsCacheStorageLimitForRepository: [
+      "PUT /repos/{owner}/{repo}/actions/cache/storage-limit"
+    ],
     setAllowedActionsOrganization: [
       "PUT /orgs/{org}/actions/permissions/selected-actions"
     ],
@@ -39642,9 +40135,12 @@ var Endpoints = {
     updateWebhookConfigForApp: ["PATCH /app/hook/config"]
   },
   billing: {
-    getGithubActionsBillingOrg: ["GET /orgs/{org}/settings/billing/actions"],
-    getGithubActionsBillingUser: [
-      "GET /users/{username}/settings/billing/actions"
+    deleteBudgetOrg: [
+      "DELETE /organizations/{org}/settings/billing/budgets/{budget_id}"
+    ],
+    getAllBudgetsOrg: ["GET /organizations/{org}/settings/billing/budgets"],
+    getBudgetOrg: [
+      "GET /organizations/{org}/settings/billing/budgets/{budget_id}"
     ],
     getGithubBillingPremiumRequestUsageReportOrg: [
       "GET /organizations/{org}/settings/billing/premium_request/usage"
@@ -39658,15 +40154,14 @@ var Endpoints = {
     getGithubBillingUsageReportUser: [
       "GET /users/{username}/settings/billing/usage"
     ],
-    getGithubPackagesBillingOrg: ["GET /orgs/{org}/settings/billing/packages"],
-    getGithubPackagesBillingUser: [
-      "GET /users/{username}/settings/billing/packages"
+    getGithubBillingUsageSummaryReportOrg: [
+      "GET /organizations/{org}/settings/billing/usage/summary"
     ],
-    getSharedStorageBillingOrg: [
-      "GET /orgs/{org}/settings/billing/shared-storage"
+    getGithubBillingUsageSummaryReportUser: [
+      "GET /users/{username}/settings/billing/usage/summary"
     ],
-    getSharedStorageBillingUser: [
-      "GET /users/{username}/settings/billing/shared-storage"
+    updateBudgetOrg: [
+      "PATCH /organizations/{org}/settings/billing/budgets/{budget_id}"
     ]
   },
   campaigns: {
@@ -40307,13 +40802,6 @@ var Endpoints = {
     ]
   },
   orgs: {
-    addSecurityManagerTeam: [
-      "PUT /orgs/{org}/security-managers/teams/{team_slug}",
-      {},
-      {
-        deprecated: "octokit.rest.orgs.addSecurityManagerTeam() is deprecated, see https://docs.github.com/rest/orgs/security-managers#add-a-security-manager-team"
-      }
-    ],
     assignTeamToOrgRole: [
       "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}"
     ],
@@ -40327,6 +40815,9 @@ var Endpoints = {
     checkPublicMembershipForUser: ["GET /orgs/{org}/public_members/{username}"],
     convertMemberToOutsideCollaborator: [
       "PUT /orgs/{org}/outside_collaborators/{username}"
+    ],
+    createArtifactDeploymentRecord: [
+      "POST /orgs/{org}/artifacts/metadata/deployment-record"
     ],
     createArtifactStorageRecord: [
       "POST /orgs/{org}/artifacts/metadata/storage-record"
@@ -40398,6 +40889,9 @@ var Endpoints = {
     ],
     list: ["GET /organizations"],
     listAppInstallations: ["GET /orgs/{org}/installations"],
+    listArtifactDeploymentRecords: [
+      "GET /orgs/{org}/artifacts/{subject_digest}/metadata/deployment-records"
+    ],
     listArtifactStorageRecords: [
       "GET /orgs/{org}/artifacts/{subject_digest}/metadata/storage-records"
     ],
@@ -40431,13 +40925,6 @@ var Endpoints = {
     listPatGrants: ["GET /orgs/{org}/personal-access-tokens"],
     listPendingInvitations: ["GET /orgs/{org}/invitations"],
     listPublicMembers: ["GET /orgs/{org}/public_members"],
-    listSecurityManagerTeams: [
-      "GET /orgs/{org}/security-managers",
-      {},
-      {
-        deprecated: "octokit.rest.orgs.listSecurityManagerTeams() is deprecated, see https://docs.github.com/rest/orgs/security-managers#list-security-manager-teams"
-      }
-    ],
     listWebhookDeliveries: ["GET /orgs/{org}/hooks/{hook_id}/deliveries"],
     listWebhooks: ["GET /orgs/{org}/hooks"],
     pingWebhook: ["POST /orgs/{org}/hooks/{hook_id}/pings"],
@@ -40451,13 +40938,6 @@ var Endpoints = {
     ],
     removePublicMembershipForAuthenticatedUser: [
       "DELETE /orgs/{org}/public_members/{username}"
-    ],
-    removeSecurityManagerTeam: [
-      "DELETE /orgs/{org}/security-managers/teams/{team_slug}",
-      {},
-      {
-        deprecated: "octokit.rest.orgs.removeSecurityManagerTeam() is deprecated, see https://docs.github.com/rest/orgs/security-managers#remove-a-security-manager-team"
-      }
     ],
     reviewPatGrantRequest: [
       "POST /orgs/{org}/personal-access-token-requests/{pat_request_id}"
@@ -40476,6 +40956,9 @@ var Endpoints = {
     ],
     revokeOrgRoleUser: [
       "DELETE /orgs/{org}/organization-roles/users/{username}/{role_id}"
+    ],
+    setClusterDeploymentRecords: [
+      "POST /orgs/{org}/artifacts/metadata/deployment-record/cluster/{cluster}"
     ],
     setImmutableReleasesSettings: [
       "PUT /orgs/{org}/settings/immutable-releases"
@@ -40603,9 +41086,19 @@ var Endpoints = {
     ]
   },
   projects: {
+    addFieldForOrg: ["POST /orgs/{org}/projectsV2/{project_number}/fields"],
+    addFieldForUser: [
+      "POST /users/{username}/projectsV2/{project_number}/fields"
+    ],
     addItemForOrg: ["POST /orgs/{org}/projectsV2/{project_number}/items"],
     addItemForUser: [
       "POST /users/{username}/projectsV2/{project_number}/items"
+    ],
+    createDraftItemForAuthenticatedUser: [
+      "POST /user/{user_id}/projectsV2/{project_number}/drafts"
+    ],
+    createDraftItemForOrg: [
+      "POST /orgs/{org}/projectsV2/{project_number}/drafts"
     ],
     deleteItemForOrg: [
       "DELETE /orgs/{org}/projectsV2/{project_number}/items/{item_id}"
@@ -41594,8 +42087,11 @@ legacyRestEndpointMethods.VERSION = VERSION6;
 // node_modules/@octokit/plugin-retry/dist-bundle/index.js
 var import_light = __toESM(require_light(), 1);
 var VERSION7 = "0.0.0-development";
+function isRequestError(error2) {
+  return error2.request !== void 0;
+}
 async function errorRequest(state, octokit, error2, options) {
-  if (!error2.request || !error2.request.request) {
+  if (!isRequestError(error2) || !error2?.request.request) {
     throw error2;
   }
   if (error2.status >= 400 && !state.doNotRetry.includes(error2.status)) {
@@ -41608,8 +42104,8 @@ async function errorRequest(state, octokit, error2, options) {
 async function wrapRequest(state, octokit, request2, options) {
   const limiter = new import_light.default();
   limiter.on("failed", function(error2, info2) {
-    const maxRetries = ~~error2.request.request.retries;
-    const after = ~~error2.request.request.retryAfter;
+    const maxRetries = ~~error2.request.request?.retries;
+    const after = ~~error2.request.request?.retryAfter;
     options.request.retryCount = info2.retryCount + 1;
     if (maxRetries > info2.retryCount) {
       return after * state.retryAfterBaseValue;
@@ -41621,7 +42117,7 @@ async function wrapRequest(state, octokit, request2, options) {
   );
 }
 async function requestWithGraphqlErrorHandling(state, octokit, request2, options) {
-  const response = await request2(request2, options);
+  const response = await request2(options);
   if (response.data && response.data.errors && response.data.errors.length > 0 && /Something went wrong while executing your query/.test(
     response.data.errors[0].message
   )) {
@@ -41643,11 +42139,7 @@ function retry(octokit, octokitOptions) {
     },
     octokitOptions.retry
   );
-  if (state.enabled) {
-    octokit.hook.error("request", errorRequest.bind(null, state, octokit));
-    octokit.hook.wrap("request", wrapRequest.bind(null, state, octokit));
-  }
-  return {
+  const retryPlugin = {
     retry: {
       retryRequest: (error2, retries, retryAfter) => {
         error2.request.request = Object.assign({}, error2.request.request, {
@@ -41658,6 +42150,11 @@ function retry(octokit, octokitOptions) {
       }
     }
   };
+  if (state.enabled) {
+    octokit.hook.error("request", errorRequest.bind(null, state, retryPlugin));
+    octokit.hook.wrap("request", wrapRequest.bind(null, state, retryPlugin));
+  }
+  return retryPlugin;
 }
 retry.VERSION = VERSION7;
 
@@ -41731,7 +42228,7 @@ var triggers_notification_paths_default = [
 ];
 function routeMatcher(paths) {
   const regexes = paths.map(
-    (path2) => path2.split("/").map((c) => c.startsWith("{") ? "(?:.+?)" : c).join("/")
+    (path5) => path5.split("/").map((c) => c.startsWith("{") ? "(?:.+?)" : c).join("/")
   );
   const regex2 = `^(?:${regexes.map((r2) => `(?:${r2})`).join("|")})[^/]*$`;
   return new RegExp(regex2, "i");
@@ -41785,18 +42282,13 @@ function throttling(octokit, octokitOptions) {
   if (typeof connection !== "undefined") {
     common.connection = connection;
   }
-  if (groups.global == null) {
-    createGroups(Bottleneck2, common);
-  }
   const state = Object.assign(
     {
       clustering: connection != null,
       triggersNotification,
       fallbackSecondaryRateRetryAfter: 60,
       retryAfterBaseValue: 1e3,
-      retryLimiter: new Bottleneck2(),
-      id,
-      ...groups
+      id
     },
     octokitOptions.throttle
   );
@@ -41813,65 +42305,84 @@ function throttling(octokit, octokitOptions) {
         })
     `);
   }
-  const events = {};
-  const emitter = new Bottleneck2.Events(events);
-  events.on("secondary-limit", state.onSecondaryRateLimit);
-  events.on("rate-limit", state.onRateLimit);
-  events.on(
-    "error",
-    (e2) => octokit.log.warn("Error in throttling-plugin limit handler", e2)
-  );
-  state.retryLimiter.on("failed", async function(error2, info2) {
-    const [state2, request2, options] = info2.args;
-    const { pathname } = new URL(options.url, "http://github.test");
-    const shouldRetryGraphQL = pathname.startsWith("/graphql") && error2.status !== 401;
-    if (!(shouldRetryGraphQL || error2.status === 403 || error2.status === 429)) {
+  let initialized = false;
+  const initializeBottleneck = () => {
+    if (initialized) {
       return;
     }
-    const retryCount = ~~request2.retryCount;
-    request2.retryCount = retryCount;
-    options.request.retryCount = retryCount;
-    const { wantRetry, retryAfter = 0 } = await (async function() {
-      if (/\bsecondary rate\b/i.test(error2.message)) {
-        const retryAfter2 = Number(error2.response.headers["retry-after"]) || state2.fallbackSecondaryRateRetryAfter;
-        const wantRetry2 = await emitter.trigger(
-          "secondary-limit",
-          retryAfter2,
-          options,
-          octokit,
-          retryCount
-        );
-        return { wantRetry: wantRetry2, retryAfter: retryAfter2 };
-      }
-      if (error2.response.headers != null && error2.response.headers["x-ratelimit-remaining"] === "0" || (error2.response.data?.errors ?? []).some(
-        (error22) => error22.type === "RATE_LIMITED"
-      )) {
-        const rateLimitReset = new Date(
-          ~~error2.response.headers["x-ratelimit-reset"] * 1e3
-        ).getTime();
-        const retryAfter2 = Math.max(
-          // Add one second so we retry _after_ the reset time
-          // https://docs.github.com/en/rest/overview/resources-in-the-rest-api?apiVersion=2022-11-28#exceeding-the-rate-limit
-          Math.ceil((rateLimitReset - Date.now()) / 1e3) + 1,
-          0
-        );
-        const wantRetry2 = await emitter.trigger(
-          "rate-limit",
-          retryAfter2,
-          options,
-          octokit,
-          retryCount
-        );
-        return { wantRetry: wantRetry2, retryAfter: retryAfter2 };
-      }
-      return {};
-    })();
-    if (wantRetry) {
-      request2.retryCount++;
-      return retryAfter * state2.retryAfterBaseValue;
+    initialized = true;
+    if (groups.global == null) {
+      createGroups(Bottleneck2, common);
     }
+    state.global = state.global ?? groups.global;
+    state.auth = state.auth ?? groups.auth;
+    state.search = state.search ?? groups.search;
+    state.write = state.write ?? groups.write;
+    state.notifications = state.notifications ?? groups.notifications;
+    state.retryLimiter = state.retryLimiter ?? new Bottleneck2();
+    const events = {};
+    const emitter = new Bottleneck2.Events(events);
+    events.on("secondary-limit", state.onSecondaryRateLimit);
+    events.on("rate-limit", state.onRateLimit);
+    events.on(
+      "error",
+      (e2) => octokit.log.warn("Error in throttling-plugin limit handler", e2)
+    );
+    state.retryLimiter.on("failed", async function(error2, info2) {
+      const [state2, request2, options] = info2.args;
+      const { pathname } = new URL(options.url, "http://github.test");
+      const shouldRetryGraphQL = pathname.startsWith("/graphql") && error2.status !== 401;
+      if (!(shouldRetryGraphQL || error2.status === 403 || error2.status === 429)) {
+        return;
+      }
+      const retryCount = ~~request2.retryCount;
+      request2.retryCount = retryCount;
+      options.request.retryCount = retryCount;
+      const { wantRetry, retryAfter = 0 } = await (async function() {
+        if (/\bsecondary rate\b/i.test(error2.message)) {
+          const retryAfter2 = Number(error2.response.headers["retry-after"]) || state2.fallbackSecondaryRateRetryAfter;
+          const wantRetry2 = await emitter.trigger(
+            "secondary-limit",
+            retryAfter2,
+            options,
+            octokit,
+            retryCount
+          );
+          return { wantRetry: wantRetry2, retryAfter: retryAfter2 };
+        }
+        if (error2.response.headers != null && error2.response.headers["x-ratelimit-remaining"] === "0" || (error2.response.data?.errors ?? []).some(
+          (error22) => error22.type === "RATE_LIMITED"
+        )) {
+          const rateLimitReset = new Date(
+            ~~error2.response.headers["x-ratelimit-reset"] * 1e3
+          ).getTime();
+          const retryAfter2 = Math.max(
+            // Add one second so we retry _after_ the reset time
+            // https://docs.github.com/en/rest/overview/resources-in-the-rest-api?apiVersion=2022-11-28#exceeding-the-rate-limit
+            Math.ceil((rateLimitReset - Date.now()) / 1e3) + 1,
+            0
+          );
+          const wantRetry2 = await emitter.trigger(
+            "rate-limit",
+            retryAfter2,
+            options,
+            octokit,
+            retryCount
+          );
+          return { wantRetry: wantRetry2, retryAfter: retryAfter2 };
+        }
+        return {};
+      })();
+      if (wantRetry) {
+        request2.retryCount++;
+        return retryAfter * state2.retryAfterBaseValue;
+      }
+    });
+  };
+  octokit.hook.wrap("request", (request2, options) => {
+    initializeBottleneck();
+    return wrapRequest2(state, request2, options);
   });
-  octokit.hook.wrap("request", wrapRequest2.bind(null, state));
   return {};
 }
 throttling.VERSION = VERSION8;
@@ -41921,7 +42432,13 @@ function urlBuilderAuthorize(base, options) {
 // node_modules/@octokit/oauth-methods/dist-bundle/index.js
 function requestToOAuthBaseUrl(request2) {
   const endpointDefaults = request2.endpoint.DEFAULTS;
-  return /^https:\/\/(api\.)?github\.com$/.test(endpointDefaults.baseUrl) ? "https://github.com" : endpointDefaults.baseUrl.replace("/api/v3", "");
+  if (/^https:\/\/(api\.)?github\.com$/.test(endpointDefaults.baseUrl)) {
+    return "https://github.com";
+  }
+  if (/^https:\/\/api\..*\.ghe\.com$/.test(endpointDefaults.baseUrl)) {
+    return endpointDefaults.baseUrl.replace("api.", "");
+  }
+  return endpointDefaults.baseUrl.replace("/api/v3", "");
 }
 async function oauthRequest(request2, route, parameters) {
   const withOAuthParameters = {
@@ -42683,14 +43200,17 @@ async function githubAppJwt({
 }
 
 // node_modules/toad-cache/dist/toad-cache.mjs
+function validateCacheParams(max, ttlInMsecs) {
+  if (typeof max !== "number" || !Number.isInteger(max) || max < 0) {
+    throw new Error("Invalid max value");
+  }
+  if (typeof ttlInMsecs !== "number" || !Number.isInteger(ttlInMsecs) || ttlInMsecs < 0) {
+    throw new Error("Invalid ttl value");
+  }
+}
 var LruObject = class {
   constructor(max = 1e3, ttlInMsecs = 0) {
-    if (isNaN(max) || max < 0) {
-      throw new Error("Invalid max value");
-    }
-    if (isNaN(ttlInMsecs) || ttlInMsecs < 0) {
-      throw new Error("Invalid ttl value");
-    }
+    validateCacheParams(max, ttlInMsecs);
     this.first = null;
     this.items = /* @__PURE__ */ Object.create(null);
     this.last = null;
@@ -42726,8 +43246,8 @@ var LruObject = class {
     this.size = 0;
   }
   delete(key) {
-    if (Object.prototype.hasOwnProperty.call(this.items, key)) {
-      const item = this.items[key];
+    const item = this.items[key];
+    if (item !== void 0) {
       delete this.items[key];
       this.size--;
       if (item.prev !== null) {
@@ -42763,13 +43283,14 @@ var LruObject = class {
     }
   }
   expiresAt(key) {
-    if (Object.prototype.hasOwnProperty.call(this.items, key)) {
-      return this.items[key].expiry;
+    const item = this.items[key];
+    if (item !== void 0) {
+      return item.expiry;
     }
   }
   get(key) {
-    if (Object.prototype.hasOwnProperty.call(this.items, key)) {
-      const item = this.items[key];
+    const item = this.items[key];
+    if (item !== void 0) {
       if (this.ttl > 0 && item.expiry <= Date.now()) {
         this.delete(key);
         return;
@@ -42779,9 +43300,9 @@ var LruObject = class {
     }
   }
   getMany(keys) {
-    const result = [];
+    const result = new Array(keys.length);
     for (var i2 = 0; i2 < keys.length; i2++) {
-      result.push(this.get(keys[i2]));
+      result[i2] = this.get(keys[i2]);
     }
     return result;
   }
@@ -42789,16 +43310,14 @@ var LruObject = class {
     return Object.keys(this.items);
   }
   set(key, value) {
-    if (Object.prototype.hasOwnProperty.call(this.items, key)) {
-      const item2 = this.items[key];
-      item2.value = value;
-      item2.expiry = this.ttl > 0 ? Date.now() + this.ttl : this.ttl;
-      if (this.last !== item2) {
-        this.bumpLru(item2);
-      }
+    const existing = this.items[key];
+    if (existing !== void 0) {
+      existing.value = value;
+      existing.expiry = this.ttl > 0 ? Date.now() + this.ttl : this.ttl;
+      this.bumpLru(existing);
       return;
     }
-    if (this.max > 0 && this.size === this.max) {
+    if (this.max > 0 && this.size >= this.max) {
       this.evict();
     }
     const item = {
@@ -43128,7 +43647,8 @@ var PATHS = [
   "/marketplace_listing/stubbed/plans/{plan_id}/accounts",
   "/orgs/{org}/installation",
   "/repos/{owner}/{repo}/installation",
-  "/users/{username}/installation"
+  "/users/{username}/installation",
+  "/enterprises/{enterprise}/installation"
 ];
 function routeMatcher2(paths) {
   const regexes = paths.map(
@@ -43144,6 +43664,8 @@ function requiresAppAuth(url) {
 var FIVE_SECONDS_IN_MS = 5 * 1e3;
 function isNotTimeSkewError(error2) {
   return !(error2.message.match(
+    /'Expiration time' claim \('exp'\) is too far in the future/
+  ) || error2.message.match(
     /'Expiration time' claim \('exp'\) must be a numeric value representing the future time at which the assertion expires/
   ) || error2.message.match(
     /'Issued at' claim \('iat'\) must be an Integer representing the time that the assertion was issued/
@@ -43226,7 +43748,7 @@ async function sendRequestWithRetries(state, request2, options, createdAt, retri
     return sendRequestWithRetries(state, request2, options, createdAt, retries);
   }
 }
-var VERSION12 = "8.1.2";
+var VERSION12 = "8.3.1";
 function createAppAuth(options) {
   if (!options.appId) {
     throw new Error("[@octokit/auth-app] appId option is required");
@@ -43340,7 +43862,7 @@ var createUnauthenticatedAuth = function createUnauthenticatedAuth2(options) {
 };
 
 // node_modules/@octokit/oauth-app/dist-node/index.js
-var VERSION13 = "8.0.3";
+var VERSION13 = "8.0.4";
 function addEventHandler(state, eventName, eventHandler) {
   if (Array.isArray(eventName)) {
     for (const singleEventName of eventName) {
@@ -43826,6 +44348,7 @@ var emitterEventNames = [
   "code_scanning_alert.fixed",
   "code_scanning_alert.reopened",
   "code_scanning_alert.reopened_by_user",
+  "code_scanning_alert.updated_assignment",
   "commit_comment",
   "commit_comment.created",
   "create",
@@ -43838,6 +44361,7 @@ var emitterEventNames = [
   "custom_property_values.updated",
   "delete",
   "dependabot_alert",
+  "dependabot_alert.assignees_changed",
   "dependabot_alert.auto_dismissed",
   "dependabot_alert.auto_reopened",
   "dependabot_alert.created",
@@ -43897,12 +44421,24 @@ var emitterEventNames = [
   "issue_comment.created",
   "issue_comment.deleted",
   "issue_comment.edited",
+  "issue_comment.pinned",
+  "issue_comment.unpinned",
+  "issue_dependencies",
+  "issue_dependencies.blocked_by_added",
+  "issue_dependencies.blocked_by_removed",
+  "issue_dependencies.blocking_added",
+  "issue_dependencies.blocking_removed",
+  "issue_relates_to",
+  "issue_relates_to.relates_to_added",
+  "issue_relates_to.relates_to_removed",
   "issues",
   "issues.assigned",
   "issues.closed",
   "issues.deleted",
   "issues.demilestoned",
   "issues.edited",
+  "issues.field_added",
+  "issues.field_removed",
   "issues.labeled",
   "issues.locked",
   "issues.milestoned",
@@ -43917,9 +44453,11 @@ var emitterEventNames = [
   "issues.unpinned",
   "issues.untyped",
   "label",
+  "label.archived",
   "label.created",
   "label.deleted",
   "label.edited",
+  "label.unarchived",
   "marketplace_purchase",
   "marketplace_purchase.cancelled",
   "marketplace_purchase.changed",
@@ -44017,6 +44555,7 @@ var emitterEventNames = [
   "pull_request.reopened",
   "pull_request.review_request_removed",
   "pull_request.review_requested",
+  "pull_request.stacked",
   "pull_request.synchronize",
   "pull_request.unassigned",
   "pull_request.unlabeled",
@@ -44070,10 +44609,14 @@ var emitterEventNames = [
   "repository_vulnerability_alert.reopen",
   "repository_vulnerability_alert.resolve",
   "secret_scanning_alert",
+  "secret_scanning_alert.assigned",
   "secret_scanning_alert.created",
+  "secret_scanning_alert.metadata_created",
+  "secret_scanning_alert.metadata_removed",
   "secret_scanning_alert.publicly_leaked",
   "secret_scanning_alert.reopened",
   "secret_scanning_alert.resolved",
+  "secret_scanning_alert.unassigned",
   "secret_scanning_alert.validated",
   "secret_scanning_alert_location",
   "secret_scanning_alert_location.created",
@@ -44229,7 +44772,12 @@ function receiverHandle(state, event) {
     }
     return promise.then((event2) => {
       return handler2(event2);
-    }).catch((error2) => errors.push(Object.assign(error2, { event })));
+    }).catch((error2) => {
+      if (error2 === null || typeof error2 !== "object" && typeof error2 !== "function") {
+        error2 = new Error(String(error2), { cause: error2 });
+      }
+      errors.push(Object.assign(error2, { event }));
+    });
   });
   return Promise.all(promises3).then(() => {
     if (errors.length === 0) {
@@ -44279,12 +44827,12 @@ function createEventHandler(options) {
     receive: receiverHandle.bind(null, state)
   };
 }
-async function verifyAndReceive(state, event) {
+async function verifyAndParse(secret, event, additionalSecrets) {
   const matchesSignature = await verifyWithFallback(
-    state.secret,
+    secret,
     event.payload,
     event.signature,
-    state.additionalSecrets
+    additionalSecrets
   ).catch(() => false);
   if (!matchesSignature) {
     const error2 = new Error(
@@ -44292,7 +44840,7 @@ async function verifyAndReceive(state, event) {
     );
     error2.event = event;
     error2.status = 400;
-    return state.eventHandler.receive(error2);
+    return error2;
   }
   let payload;
   try {
@@ -44302,11 +44850,16 @@ async function verifyAndReceive(state, event) {
     error2.status = 400;
     throw new AggregateError([error2], error2.message);
   }
-  return state.eventHandler.receive({
+  return {
     id: event.id,
     name: event.name,
     payload
-  });
+  };
+}
+async function verifyAndReceive(state, event) {
+  return state.eventHandler.receive(
+    await verifyAndParse(state.secret, event, state.additionalSecrets)
+  );
 }
 var textDecoder = new TextDecoder("utf-8", { fatal: false });
 var decode = textDecoder.decode.bind(textDecoder);
@@ -44319,6 +44872,7 @@ var Webhooks = class {
   removeListener;
   receive;
   verifyAndReceive;
+  verifyAndParse;
   constructor(options) {
     if (!options || !options.secret) {
       throw new Error("[@octokit/webhooks] options.secret required");
@@ -44338,11 +44892,14 @@ var Webhooks = class {
     this.removeListener = state.eventHandler.removeListener;
     this.receive = state.eventHandler.receive;
     this.verifyAndReceive = verifyAndReceive.bind(null, state);
+    this.verifyAndParse = async (event) => {
+      return verifyAndParse(state.secret, event, state.additionalSecrets);
+    };
   }
 };
 
 // node_modules/@octokit/app/dist-node/index.js
-var VERSION15 = "16.1.2";
+var VERSION15 = "16.1.5";
 function webhooks(appOctokit, options) {
   return new Webhooks({
     secret: options.secret,
@@ -44636,12 +45193,11 @@ var App2 = App.defaults({ Octokit: Octokit2 });
 var OAuthApp2 = OAuthApp.defaults({ Octokit: Octokit2 });
 
 // src/utils.ts
-var import_child_process = require("child_process");
 var import_moment = __toESM(require_moment());
 var import_string_sanitizer = __toESM(require_string_sanitizer());
 var import_yaml = __toESM(require_dist());
-var import_util = require("util");
 var import_fs2 = __toESM(require("fs"));
+var import_path = __toESM(require("path"));
 function GetDateFormatted(date) {
   return (0, import_moment.default)(date).format("YYYYMMDD_HHmm");
 }
@@ -44699,45 +45255,60 @@ function sanitize(value) {
   return import_string_sanitizer.default.sanitize.keepSpace(value);
 }
 var removeGreaterLessThan = (item) => item.replace(/>/g, "&#62;").replace(/</g, "&#60;");
-var getActionableDockerFilesFromDisk = async (path2) => {
-  const dockerFilesWithActionArray = [];
-  const dockerFiles = (0, import_child_process.execSync)(
-    `find ${path2} -name "Dockerfile" -o -name "dockerfile"`,
-    { encoding: "utf8" }
-  ).split("\n");
-  await Promise.all(
-    dockerFiles.map(async (item) => {
-      if (item) {
-        item = item.replace(`actions/${path2}/`, "");
-        try {
-          const data = await (0, import_util.promisify)(import_fs2.default.readFile)(item, "utf8");
-          const label = "LABEL com.github.actions.";
-          if (data.includes(`${label}name=`) && data.includes(`${label}description=`)) {
-            info(`[${item}] has dockerfile as an action!`);
-            const splitText = data.split("\n");
-            const dockerActionFile = {};
-            for (const line of splitText) {
-              if (line.startsWith("LABEL com.github.actions.")) {
-                const type = line.split(".")[3].split("=")[0];
-                dockerActionFile[type] = line.split('"')[1];
-              }
-            }
-            info(`Pushing: ${JSON.stringify(dockerActionFile)}`);
-            dockerFilesWithActionArray.push(dockerActionFile);
-          }
-        } catch (err) {
-          info(String(err));
-        }
+async function findFilesByName(folder, names, prefix = "") {
+  const entries = await import_fs2.default.promises.readdir(import_path.default.join(folder, prefix), {
+    withFileTypes: true
+  });
+  entries.sort((a, b) => a.name < b.name ? -1 : 1);
+  const found = [];
+  for (const entry of entries) {
+    const relativePath = `${prefix}${entry.name}`;
+    if (entry.isDirectory()) {
+      if (relativePath !== ".git") {
+        found.push(
+          ...await findFilesByName(folder, names, `${relativePath}/`)
+        );
       }
-    })
-  );
+    } else if (names.includes(entry.name)) {
+      found.push(relativePath);
+    }
+  }
+  return found;
+}
+var getActionableDockerFilesFromDisk = async (repoPath) => {
+  const dockerFilesWithActionArray = [];
+  const dockerFiles = await findFilesByName(repoPath, [
+    "Dockerfile",
+    "dockerfile"
+  ]);
+  for (const item of dockerFiles) {
+    try {
+      const data = await import_fs2.default.promises.readFile(import_path.default.join(repoPath, item), "utf8");
+      const label = "LABEL com.github.actions.";
+      if (data.includes(`${label}name=`) && data.includes(`${label}description=`)) {
+        info(`[${item}] has dockerfile as an action!`);
+        const splitText = data.split("\n");
+        const dockerActionFile = {};
+        for (const line of splitText) {
+          if (line.startsWith("LABEL com.github.actions.")) {
+            const type = line.split(".")[3].split("=")[0];
+            dockerActionFile[type] = line.split('"')[1];
+          }
+        }
+        info(`Pushing: ${JSON.stringify(dockerActionFile)}`);
+        dockerFilesWithActionArray.push(dockerActionFile);
+      }
+    } catch (err) {
+      info(String(err));
+    }
+  }
   return dockerFilesWithActionArray;
 };
 
 // src/main.ts
 var import_dotenv = __toESM(require_dist2());
-var import_fs3 = __toESM(require("fs"));
-var import_path = __toESM(require("path"));
+var import_fs5 = __toESM(require("fs"));
+var import_path4 = __toESM(require("path"));
 
 // src/optionalActions.ts
 async function getReadmeContent(client, repo, owner) {
@@ -44747,16 +45318,11 @@ async function getReadmeContent(client, repo, owner) {
       repo,
       path: "README.md"
     });
-    return readme.content;
+    return "content" in readme ? readme.content : void 0;
   } catch {
     debug(`No readme file found in repository: ${repo}`);
   }
 }
-
-// src/main.ts
-var import_child_process2 = require("child_process");
-var import_buffer = require("buffer");
-var import_yaml2 = __toESM(require_dist());
 
 // node_modules/node-fetch/src/index.js
 var import_node_http2 = __toESM(require("node:http"), 1);
@@ -46094,8 +46660,148 @@ async function reportDuplicateActions(duplicates, countBeforeDedup, countAfterDe
   }
 }
 
+// src/clone.ts
+var import_child_process = require("child_process");
+var import_buffer = require("buffer");
+var import_fs3 = __toESM(require("fs"));
+var import_os3 = __toESM(require("os"));
+var import_path2 = __toESM(require("path"));
+var import_util = require("util");
+var execFileAsync = (0, import_util.promisify)(import_child_process.execFile);
+var getBasicCredential = (token) => import_buffer.Buffer.from(`x-access-token:${token}`).toString("base64");
+function maskToken(token) {
+  if (process.env.GITHUB_ACTIONS === "true") {
+    setSecret(token);
+    setSecret(getBasicCredential(token));
+  }
+}
+function redact(text, token) {
+  let result = text.replace(/([?&]token=)[^\s&"'\])]+/g, "$1***");
+  if (token) {
+    result = result.split(getBasicCredential(token)).join("***");
+    result = result.split(token).join("***");
+  }
+  return result;
+}
+async function withClonedRepo(url, token, scan) {
+  const tempRoot = process.env.RUNNER_TEMP || import_os3.default.tmpdir();
+  const tempPath = await import_fs3.default.promises.mkdtemp(
+    import_path2.default.join(tempRoot, "load-available-actions-")
+  );
+  try {
+    const repoPath = import_path2.default.join(tempPath, "repo");
+    await cloneRepo(url, token, repoPath);
+    return await scan(repoPath);
+  } finally {
+    try {
+      await import_fs3.default.promises.rm(tempPath, {
+        recursive: true,
+        force: true,
+        maxRetries: 3
+      });
+    } catch (error2) {
+      warning(`Could not remove [${tempPath}]: ${error2}`);
+    }
+  }
+}
+async function cloneRepo(url, token, repoPath) {
+  const authArgs = token ? [
+    "-c",
+    "credential.helper=",
+    "-c",
+    `http.extraHeader=Authorization: Basic ${getBasicCredential(token)}`
+  ] : [];
+  try {
+    await execFileAsync(
+      "git",
+      [...authArgs, "clone", "--quiet", "--depth", "1", "--", url, repoPath],
+      { env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } }
+    );
+  } catch (error2) {
+    const { stderr, code } = error2;
+    const reason = redact(stderr?.trim() || `exit code ${code}`, token);
+    throw new Error(`git clone failed: ${reason}`);
+  }
+}
+
+// src/concurrency.ts
+async function mapWithConcurrency(items, limit, task) {
+  const results = new Array(items.length);
+  const errors = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length && errors.length === 0) {
+      const index = next++;
+      try {
+        results[index] = await task(items[index]);
+      } catch (error2) {
+        errors.push(error2);
+      }
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => worker())
+  );
+  if (errors.length > 0) {
+    throw errors[0];
+  }
+  return results;
+}
+
+// src/workflows.ts
+var import_fs4 = __toESM(require("fs"));
+var import_path3 = __toESM(require("path"));
+var import_yaml2 = __toESM(require_dist());
+var WORKFLOW_FOLDER = ".github/workflows";
+function hasWorkflowCallTrigger(on) {
+  if (Array.isArray(on)) {
+    return on.includes("workflow_call");
+  }
+  if (typeof on === "object" && on !== null) {
+    return "workflow_call" in on;
+  }
+  return on === "workflow_call";
+}
+async function findReusableWorkflows(repoPath) {
+  const folder = import_path3.default.join(repoPath, WORKFLOW_FOLDER);
+  let entries;
+  try {
+    entries = await import_fs4.default.promises.readdir(folder, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const fileNames = entries.filter((entry) => entry.isFile() && /\.ya?ml$/.test(entry.name)).map((entry) => entry.name).sort((a, b) => a < b ? -1 : 1);
+  const workflows = [];
+  for (const fileName of fileNames) {
+    const content = await import_fs4.default.promises.readFile(
+      import_path3.default.join(folder, fileName),
+      "utf8"
+    );
+    if (!content.includes("workflow_call")) {
+      continue;
+    }
+    const workflowPath = `${WORKFLOW_FOLDER}/${fileName}`;
+    try {
+      const workflow = import_yaml2.default.parse(content);
+      if (hasWorkflowCallTrigger(workflow?.on)) {
+        workflows.push({
+          name: workflow.name || fileName.replace(/\.ya?ml$/, ""),
+          path: workflowPath
+        });
+      }
+    } catch (error2) {
+      warning(
+        `Skipping workflow [${workflowPath}], it is not valid yaml: ${error2.message}`
+      );
+    }
+  }
+  return workflows;
+}
+
 // src/main.ts
 import_dotenv.default.config();
+var REPO_CONCURRENCY = 5;
+var RATE_LIMIT_RESERVE = REPO_CONCURRENCY * 10;
 var getInputOrEnv = (input) => getInput(input) || process.env[input] || "";
 function getHostName() {
   const hostName = process.env["GITHUB_SERVER_URL"] || "github.com";
@@ -46109,15 +46815,9 @@ var includePrivateWorkflows = getInputOrEnv("includePrivateWorkflows");
 var excludeReposInput = getInputOrEnv("exclude-repos");
 var maxReposSetting = getInputOrEnv("max-repos");
 var gitAuthToken = "";
-function isRecoverableSearchError(error2) {
-  const { status } = error2;
-  const message = error2.message || "";
-  const isRateLimitError2 = status === 429 || message.includes("SecondaryRateLimit detected for request") || message.includes("API rate limit exceeded for") || message.includes("Too many requests") || /try again in [\d.]+s/.test(message);
-  const isValidationError = status === 422 || error2.message?.includes("Validation Failed");
-  const isAuthActorError = error2.message?.includes(
-    "cannot auth actor"
-  );
-  return isRateLimitError2 || isValidationError || isAuthActorError;
+function isRateLimitError2(error2) {
+  const { status, message, response } = error2;
+  return status === 429 || status === 403 && (String(response?.headers?.["x-ratelimit-remaining"]) === "0" || /rate limit/i.test(message || ""));
 }
 function parseExcludedRepos(reposInput) {
   const excludedRepos = /* @__PURE__ */ new Set();
@@ -46203,6 +46903,7 @@ async function run() {
       }
     });
     gitAuthToken = PAT;
+    maskToken(PAT);
     try {
     } catch (error2) {
       setFailed(
@@ -46228,22 +46929,13 @@ async function run() {
         return;
       }
     }
-    const actionFiles = await getAllActions(
+    const { actions: actionFiles, workflows } = await scanAllRepos(
       octokit,
       user,
       organization,
       isEnterpriseServer,
       excludedRepos
     );
-    let workflows = [];
-    if (scanForReusableWorkflows === "true") {
-      workflows = await getAllReusableWorkflowsUsingSearch(
-        octokit,
-        user,
-        organization,
-        isEnterpriseServer
-      );
-    }
     const output = {
       lastUpdated: GetDateFormatted(/* @__PURE__ */ new Date()),
       actions: actionFiles,
@@ -46252,13 +46944,16 @@ async function run() {
       user
     };
     info(`Found [${actionFiles.length}] actions`);
+    info(`Found [${workflows.length}] reusable workflows`);
     const json = JSON.stringify(output);
-    import_fs3.default.writeFileSync(outputFilename, json);
-    const fullPath = import_path.default.resolve(outputFilename);
+    import_fs5.default.writeFileSync(outputFilename, json);
+    const fullPath = import_path4.default.resolve(outputFilename);
     info(`Writing results to [${fullPath}]`);
     setOutput("actions-file-path", fullPath);
   } catch (error2) {
-    setFailed(`Error running action: : ${error2.message}`);
+    setFailed(
+      `Error running action: : ${redact(error2.message, gitAuthToken)}`
+    );
   }
 }
 var ContentBase = class {
@@ -46288,57 +46983,151 @@ async function listAllRepos(client, username, organization) {
   });
   return collected;
 }
-async function getAllActions(client, user, organization, isEnterpriseServer, excludedRepos) {
+async function listPrivateUserRepos(client, username) {
+  let repos;
+  try {
+    repos = await client.paginate(client.rest.repos.listForAuthenticatedUser, {
+      visibility: "private",
+      affiliation: "owner,collaborator",
+      per_page: 100
+    });
+  } catch (error2) {
+    if (isRateLimitError2(error2)) {
+      throw error2;
+    }
+    try {
+      repos = await client.paginate(
+        client.rest.apps.listReposAccessibleToInstallation,
+        { per_page: 100 }
+      );
+    } catch (installationError) {
+      if (isRateLimitError2(installationError)) {
+        throw installationError;
+      }
+      warning(
+        `Could not list the private repos of [${username}], so their reusable workflows are not included: ${installationError.message}`
+      );
+      return [];
+    }
+  }
+  return repos.filter(
+    (repo) => repo.visibility === "private" && repo.owner?.login.toLowerCase() === username.toLowerCase()
+  );
+}
+async function scanAllRepos(client, user, organization, isEnterpriseServer, excludedRepos) {
   const allRepos = await listAllRepos(client, user, organization);
   const forkedRepos = allRepos.filter((repo) => repo.fork);
   const normalRepos = allRepos.filter((repo) => !repo.fork);
   info(
     `Found [${allRepos.length}] repos to scan ([${forkedRepos.length}] forked)`
   );
-  let actionFiles = await getAllNormalActions(
-    client,
-    isEnterpriseServer,
-    excludedRepos,
-    normalRepos,
-    forkedRepos
+  const targets = [...normalRepos, ...forkedRepos].map((repo) => ({
+    repo,
+    includeActions: true
+  }));
+  if (!organization && scanForReusableWorkflows === "true" && includePrivateWorkflows !== "false") {
+    const maxRepos = parseInt(maxReposSetting, 10);
+    const listed = new Set(allRepos.map((repo) => repo.name));
+    const privateRepos = (await listPrivateUserRepos(client, user)).filter((repo) => !listed.has(repo.name)).slice(
+      0,
+      maxRepos > 0 ? Math.max(maxRepos - allRepos.length, 0) : void 0
+    );
+    info(
+      `Found [${privateRepos.length}] private repos to scan for reusable workflows only`
+    );
+    targets.push(...privateRepos.map((repo) => ({ repo, includeActions: false })));
+  }
+  const included = targets.filter(({ repo }) => {
+    const excluded = isRepoExcluded(repo.name, excludedRepos);
+    if (excluded) {
+      info(`Skipping excluded repo: ${repo.name}`);
+    }
+    return !excluded;
+  });
+  let rateLimitCheck;
+  const waitForRateLimit = async () => {
+    rateLimitCheck ??= checkRateLimits(client, isEnterpriseServer).finally(
+      () => {
+        rateLimitCheck = void 0;
+      }
+    );
+    return rateLimitCheck;
+  };
+  let failedRepos = 0;
+  const results = await mapWithConcurrency(
+    included,
+    REPO_CONCURRENCY,
+    async ({ repo, includeActions }) => {
+      await waitForRateLimit();
+      try {
+        return await scanRepo(client, repo, includeActions);
+      } catch (error2) {
+        if (isRateLimitError2(error2)) {
+          throw error2;
+        }
+        failedRepos++;
+        warning(
+          `Error scanning repo [${repo.name}], skipping it: ${redact(error2.message, gitAuthToken)}`
+        );
+        return { actions: [], workflows: [] };
+      }
+    }
   );
-  actionFiles = await enrichActionFiles(client, actionFiles);
-  return actionFiles;
+  if (failedRepos > 0) {
+    if (failedRepos === included.length) {
+      throw new Error(`None of the [${failedRepos}] repos could be scanned`);
+    }
+    warning(
+      `[${failedRepos}] of the [${included.length}] repos could not be scanned and are missing from the results`
+    );
+  }
+  const actions = await deduplicateActions(results.flatMap((r2) => r2.actions));
+  return {
+    // load the information inside of the action definition files
+    actions: await enrichActionFiles(client, actions),
+    workflows: results.flatMap((r2) => r2.workflows)
+  };
 }
 async function enrichActionFiles(client, actionFiles) {
-  const validActions = [];
-  for (const action of actionFiles) {
-    debug(`Enrich action information from file: [${action.downloadUrl}]`);
-    if (action.downloadUrl) {
-      const { data: content } = await client.request({ url: action.downloadUrl });
+  const enriched = await mapWithConcurrency(
+    actionFiles,
+    REPO_CONCURRENCY,
+    async (action) => {
+      if (!action.downloadUrl) {
+        return void 0;
+      }
+      const logUrl = redact(action.downloadUrl, gitAuthToken);
+      debug(`Enrich action information from file: [${logUrl}]`);
+      let content;
+      try {
+        content = (await client.request({ url: action.downloadUrl })).data;
+      } catch (error2) {
+        if (isRateLimitError2(error2)) {
+          throw error2;
+        }
+        warning(
+          `Error downloading [${logUrl}] from repo [${action.repo}], skipping this action: ${redact(error2.message, gitAuthToken)}`
+        );
+        return void 0;
+      }
       const { name, author, description, using, isWorkflow } = parseYAML(
-        action.downloadUrl,
+        logUrl,
         action.repo,
         content
       );
       if (isWorkflow) {
-        continue;
+        return void 0;
       }
       action.name = name;
       action.author = author;
       action.description = description;
       action.using = using;
-      validActions.push(action);
+      return action;
     }
-  }
-  return validActions;
+  );
+  return enriched.filter((action) => action !== void 0);
 }
-var getSearchResult = async (client, username, organization, isEnterpriseServer, searchQuery) => {
-  if (username) {
-    searchQuery = searchQuery.concat("+user:", username);
-  }
-  if (organization !== "") {
-    searchQuery = searchQuery.concat("+org:", organization);
-  }
-  info(`Searching with the query [${searchQuery}]`);
-  return await executeCodeSearch(client, searchQuery, isEnterpriseServer);
-};
-async function checkRateLimits(client, isEnterpriseServer, limitToSearch = false) {
+async function checkRateLimits(client, isEnterpriseServer) {
   let ratelimit;
   if (isEnterpriseServer) {
     try {
@@ -46356,20 +47145,12 @@ async function checkRateLimits(client, isEnterpriseServer, limitToSearch = false
   }
   if (ratelimit) {
     debug(`Rate limit info: ${JSON.stringify(ratelimit.data.resources)}`);
-    let resetTime;
-    if (limitToSearch && ratelimit.data.resources.search.remaining <= 2) {
-      resetTime = new Date(ratelimit.data.resources.search.reset * 1e3);
-    } else {
-      if (ratelimit.data.resources.core.remaining <= 2) {
-        resetTime = new Date(ratelimit.data.resources.core.reset * 1e3);
-      } else {
-        return;
-      }
+    const { limit, remaining, reset } = ratelimit.data.resources.core;
+    if (remaining > Math.max(2, Math.min(RATE_LIMIT_RESERVE, limit / 10))) {
+      return;
     }
-    debug(`Search API reset time: ${resetTime}, backing off untill then`);
-    debug(
-      `Search ratelimit info: ${JSON.stringify(ratelimit.data.resources.search)}`
-    );
+    const resetTime = new Date(reset * 1e3);
+    debug(`API reset time: ${resetTime}, backing off until then`);
     let waitTime = resetTime.getTime() - (/* @__PURE__ */ new Date()).getTime();
     if (waitTime < 0) {
       waitTime = 7e3;
@@ -46391,36 +47172,14 @@ async function checkRateLimits(client, isEnterpriseServer, limitToSearch = false
     const continueTime = new Date((/* @__PURE__ */ new Date()).getTime() + waitTime);
     const continueTimeFormatted = `${continueTime.toISOString().replace("T", " ").substring(0, 19)} UTC`;
     info(
-      `Waiting ${waitTimeSeconds.toFixed(3)} seconds (${formattedWaitTime}) to prevent the search API rate limit`
+      `Waiting ${waitTimeSeconds.toFixed(3)} seconds (${formattedWaitTime}) to prevent the API rate limit`
     );
     info(`Will continue at ${continueTimeFormatted}`);
     await new Promise((r2) => setTimeout(r2, waitTime));
   }
 }
-async function getAllNormalActions(client, isEnterpriseServer, excludedRepos, normalRepos, forkedRepos) {
-  const actions = [];
-  info(
-    `Scanning [${normalRepos.length}] repos for action files and docker files`
-  );
-  for (const repo of normalRepos) {
-    await checkRateLimits(client, isEnterpriseServer);
-    const repoName = repo.name;
-    const repoOwner = repo.owner ? repo.owner.login : "";
-    const repoActions = await scanRepoForAllActions(
-      client,
-      repoName,
-      repoOwner,
-      repo,
-      excludedRepos
-    );
-    actions.push(...repoActions);
-  }
-  const forkedActions = await getAllActionsFromForkedRepos(
-    client,
-    excludedRepos,
-    forkedRepos
-  );
-  let allActions = actions.concat(forkedActions);
+async function deduplicateActions(actions) {
+  let allActions = actions;
   debug(`Found [${allActions.length}] actions in total`);
   const beforeDedup = allActions.length;
   allActions = allActions.filter(
@@ -46441,35 +47200,36 @@ async function getAllNormalActions(client, isEnterpriseServer, excludedRepos, no
   }
   return allActions;
 }
-async function scanRepoForAllActions(client, repoName, repoOwner, repoDetail, excludedRepos) {
+async function scanRepo(client, repo, includeActions) {
+  const owner = repo.owner ? repo.owner.login : "";
+  debug(`Scanning repo [${repo.name}]`);
+  return withClonedRepo(
+    `https://${hostname}/${owner}/${repo.name}.git`,
+    gitAuthToken,
+    async (repoPath) => ({
+      actions: includeActions ? await scanRepoForAllActions(client, repo.name, owner, repo, repoPath) : [],
+      workflows: await scanRepoForReusableWorkflows(
+        client,
+        repo.name,
+        owner,
+        repo,
+        repoPath
+      )
+    })
+  );
+}
+async function scanRepoForAllActions(client, repoName, repoOwner, repoDetail, repoPath) {
   const actions = [];
   const isArchived = repoDetail.archived;
   const visibility = repoDetail.visibility || "public";
   const isFork = repoDetail.fork || false;
-  if (isRepoExcluded(repoName, excludedRepos)) {
-    info(`Skipping excluded repo: ${repoName}`);
-    return actions;
-  }
-  debug(`Checking repo [${repoName}] for action files and docker files`);
-  const repoPath = cloneRepo(repoName, repoOwner);
-  if (!repoPath) {
-    return actions;
-  }
   const parentInfo = await getForkParent(repoDetail);
-  const actionFiles = (0, import_child_process2.execSync)(
-    `find ${repoPath} -name "action.yml" -o -name "action.yaml"`,
-    { encoding: "utf8" }
-  ).split("\n");
-  debug(
-    `Found [${actionFiles.length - 1}] action files in repo [${repoName}] that was cloned to [${repoPath}]`
-  );
-  for (let index = 0; index < actionFiles.length - 1; index++) {
-    debug(
-      `Found action file [${actionFiles[index]}] in repo [${repoName}]`
-    );
-    const actionFile = actionFiles[index].substring(
-      `actions/${repoName}/`.length
-    );
+  const actionFiles = await findFilesByName(repoPath, [
+    "action.yml",
+    "action.yaml"
+  ]);
+  debug(`Found [${actionFiles.length}] action files in repo [${repoName}]`);
+  for (const actionFile of actionFiles) {
     debug(`Found action file [${actionFile}] in repo [${repoName}]`);
     if (isInTestFolder(actionFile)) {
       info(
@@ -46519,186 +47279,6 @@ async function scanRepoForAllActions(client, repoName, repoOwner, repoDetail, ex
   }
   return actions;
 }
-async function getAllActionsFromForkedRepos(client, excludedRepos, forkedRepos) {
-  const actions = [];
-  const searchResult = forkedRepos;
-  info(
-    `Checking [${searchResult.length}] forked repos for action files and docker files`
-  );
-  for (const repo of searchResult) {
-    if (!repo.fork) {
-      continue;
-    }
-    const repoName = repo.name;
-    const repoOwner = repo.owner ? repo.owner.login : "";
-    const repoActions = await scanRepoForAllActions(
-      client,
-      repoName,
-      repoOwner,
-      repo,
-      excludedRepos
-    );
-    actions.push(...repoActions);
-  }
-  return actions;
-}
-function cloneRepo(repo, owner) {
-  try {
-    const repolink = `https://${hostname}/${owner}/${repo}.git`;
-    const repoPath = "actions";
-    if (import_fs3.default.existsSync(repoPath)) {
-      debug("folder already exists, deleting");
-      import_fs3.default.rmSync(repoPath, { recursive: true });
-    }
-    import_fs3.default.mkdirSync(repoPath);
-    debug(`Cloning repo [${repo}] to [${repoPath}]`);
-    let authArgs = "";
-    if (gitAuthToken) {
-      const basic = import_buffer.Buffer.from(`x-access-token:${gitAuthToken}`).toString(
-        "base64"
-      );
-      authArgs = `-c credential.helper= -c http.extraHeader="Authorization: Basic ${basic}"`;
-    }
-    (0, import_child_process2.execSync)(`git ${authArgs} clone --depth 1 ${repolink}`, {
-      stdio: [0, 1, 2],
-      // we need this so node will print the command output
-      cwd: repoPath
-      // path to where you want to run the command
-    });
-    return import_path.default.join(repoPath, repo);
-  } catch (error2) {
-    const stderr = error2?.stderr?.toString() || "";
-    warning(
-      `Error cloning repo [${repo}]: ${stderr || "git clone failed"}`
-    );
-    return "";
-  }
-}
-async function executeCodeSearch(client, searchQuery, isEnterpriseServer) {
-  try {
-    debug(`searchQuery for code: [${searchQuery}]`);
-    const searchResult = await paginateSearchQuery(
-      client,
-      searchQuery,
-      isEnterpriseServer,
-      false
-    );
-    debug(`Found [${searchResult.length}] code search results`);
-    return searchResult;
-  } catch (error2) {
-    info(
-      `executeCodeSearch: catch! Error is: ${error2} with message ${error2.message}`
-    );
-    if (isRecoverableSearchError(error2)) {
-      throw error2;
-    } else {
-      info(`Error executing code search: ${error2}`);
-      throw error2;
-    }
-  }
-}
-async function callSearchQueryWithBackoff(client, searchQuery, page, isEnterpriseServer, searchRepos) {
-  try {
-    debug(
-      `Calling the search API with query [${searchQuery}] and page [${page}] `
-    );
-    let results;
-    if (searchRepos) {
-      results = await client.rest.search.repos({
-        q: searchQuery,
-        per_page: 100,
-        page
-      });
-    } else {
-      results = await client.rest.search.code({
-        q: searchQuery,
-        per_page: 100,
-        page
-      });
-    }
-    return results.data;
-  } catch (error2) {
-    info(
-      `Error calling the search API with query [${searchQuery}] and page [${page}] `
-    );
-    const message = error2.message || "";
-    if (message.includes("API rate limit exceeded for")) {
-      await checkRateLimits(client, isEnterpriseServer, true);
-      return callSearchQueryWithBackoff(
-        client,
-        searchQuery,
-        page,
-        isEnterpriseServer,
-        searchRepos
-      );
-    }
-    const retryMatch = message.match(/try again in ([\d.]+)s/);
-    if (error2.status === 429 || retryMatch) {
-      const waitSeconds = retryMatch ? parseFloat(retryMatch[1]) : 60;
-      const waitMs = Math.min(Math.ceil(waitSeconds) * 1e3 + 1e3, 12e4);
-      info(
-        `Secondary rate limit hit on the search API, waiting ${(waitMs / 1e3).toFixed(0)} seconds before retrying`
-      );
-      await new Promise((r2) => setTimeout(r2, waitMs));
-      return callSearchQueryWithBackoff(
-        client,
-        searchQuery,
-        page,
-        isEnterpriseServer,
-        searchRepos
-      );
-    }
-    if (error2.message.includes(
-      "Cannot access beyond the first 1000 results"
-    )) {
-      return null;
-    }
-    if (error2.status === 422 || error2.message.includes("Validation Failed")) {
-      warning(
-        `Search query validation failed: ${error2.message}. This may indicate an invalid username or organization.`
-      );
-      return { total_count: 0, items: [] };
-    }
-    throw error2;
-  }
-}
-async function paginateSearchQuery(client, searchQuery, isEnterpriseServer, searchRepos) {
-  let page = 1;
-  let total_count = 0;
-  let items = [];
-  do {
-    const response = await callSearchQueryWithBackoff(
-      client,
-      searchQuery,
-      page,
-      isEnterpriseServer,
-      searchRepos
-    );
-    if (response) {
-      total_count = response.total_count;
-      items = items.concat(response.items);
-      debug(`Found [${items.length}] results so far`);
-      if (items.length >= 1e3) {
-        warning(
-          `Found [${items.length}] results, API does not give more results, stopping search and returning the first 1000 results`
-        );
-        return items;
-      }
-      page++;
-      await new Promise((r2) => setTimeout(r2, 6e3));
-    } else {
-      return items;
-    }
-  } while (items.length < total_count);
-  return items;
-}
-async function getRepoDetails(client, owner, repo) {
-  const { data: repoDetails } = await client.rest.repos.get({
-    owner,
-    repo
-  });
-  return repoDetails;
-}
 async function getForkParent(repoDetails) {
   let parentInfo = "";
   if (repoDetails.parent?.full_name) {
@@ -46717,7 +47297,7 @@ async function getActionInfo(client, owner, repo, actionFilePath, forkedFrom, is
     result.name = yaml.name;
     result.owner = owner;
     result.repo = repo;
-    result.path = actionFilePath.includes("/") ? import_path.default.dirname(actionFilePath) : "";
+    result.path = actionFilePath.includes("/") ? import_path4.default.dirname(actionFilePath) : "";
     result.forkedfrom = forkedFrom;
     result.isArchived = isArchived;
     result.visibility = visibility;
@@ -46734,81 +47314,57 @@ async function getActionInfo(client, owner, repo, actionFilePath, forkedFrom, is
   }
   return result;
 }
-async function getAllReusableWorkflowsUsingSearch(client, username, organization, isEnterpriseServer) {
-  const workflows = [];
-  let searchResult;
-  try {
-    searchResult = await getSearchResult(
-      client,
-      username,
-      organization,
-      isEnterpriseServer,
-      "+path:.github/workflows+extension:yml+workflow_call in:file"
-    );
-  } catch (error2) {
-    if (isRecoverableSearchError(error2)) {
-      warning(
-        `Search Code API unavailable for reusable workflows (${error2.message}). Skipping workflow discovery.`
-      );
-      return workflows;
-    }
-    throw error2;
+async function hasMoreStarsThanParent(client, owner, repo) {
+  if (!repo.stargazers_count) {
+    return false;
   }
-  for (const item of searchResult) {
-    checkRateLimits(client, isEnterpriseServer);
-    const fileName = item.name;
-    const filePath = item.path;
-    const repoName = item.repository.name;
-    const repoOwner = item.repository.owner.login;
-    const repoDetail = await getRepoDetails(client, repoOwner, repoName);
-    const isArchived = repoDetail.archived;
-    const visibility = repoDetail.visibility || "public";
-    if (includePrivateWorkflows === "false" && visibility === "private") {
-      continue;
-    }
-    info(`Found workflow ${fileName} in ${repoName}/${filePath}`);
-    const result = await getWorkflowInfo(
-      client,
-      repoOwner,
-      repoName,
-      filePath,
-      isArchived,
-      visibility
+  const { data } = await client.rest.repos.get({ owner, repo: repo.name });
+  const parentStars = data.parent?.stargazers_count ?? 0;
+  return repo.stargazers_count > parentStars;
+}
+async function scanRepoForReusableWorkflows(client, repoName, repoOwner, repoDetail, repoPath) {
+  const visibility = repoDetail.visibility || "public";
+  if (scanForReusableWorkflows !== "true" || includePrivateWorkflows === "false" && visibility === "private") {
+    return [];
+  }
+  const found = await findReusableWorkflows(repoPath);
+  if (found.length === 0) {
+    return [];
+  }
+  if (repoDetail.fork && !await hasMoreStarsThanParent(client, repoOwner, repoDetail)) {
+    info(
+      `Skipping [${found.length}] reusable workflows in fork [${repoName}]`
     );
+    return [];
+  }
+  const workflows = [];
+  for (const workflow of found) {
+    info(`Found workflow ${workflow.name} in ${repoName}/${workflow.path}`);
+    const { data: file } = await client.rest.repos.getContent({
+      owner: repoOwner,
+      repo: repoName,
+      path: workflow.path
+    });
+    const result = new WorkflowContent();
+    result.name = workflow.name;
+    result.repo = repoName;
+    result.isArchived = repoDetail.archived;
+    result.visibility = visibility;
+    result.owner = repoOwner;
+    if ("download_url" in file && file.download_url !== null) {
+      result.downloadUrl = removeTokenSetting ? file.download_url.replace(/\?(.*)/, "") : file.download_url;
+    }
     workflows.push(result);
   }
   return workflows;
 }
-async function getWorkflowInfo(client, owner, repo, filePath, isArchived = false, visibility) {
-  const { data: yaml } = await client.rest.repos.getContent({
-    owner,
-    repo,
-    path: filePath
-  });
-  const decodeContent = (str) => import_buffer.Buffer.from(str, "base64").toString("binary");
-  const content = decodeContent(yaml.content);
-  const workflowYaml = import_yaml2.default.parse(content);
-  const result = new WorkflowContent();
-  if (workflowYaml.name) {
-    result.name = workflowYaml.name;
-  } else {
-    result.name = yaml.name.replace(".yml", "");
-  }
-  result.repo = repo;
-  result.isArchived = isArchived;
-  result.visibility = visibility;
-  result.owner = owner;
-  if (yaml.download_url !== null) {
-    result.downloadUrl = removeTokenSetting ? yaml.download_url.replace(/\?(.*)/, "") : yaml.download_url;
-  }
-  return result;
-}
-run();
+var completed = run();
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   ActionContent,
   ContentBase,
-  WorkflowContent
+  WorkflowContent,
+  completed
 });
 /*! Bundled license information:
 
@@ -46841,6 +47397,13 @@ fetch-blob/index.js:
 node-domexception/index.js:
   (*! node-domexception. MIT License. Jimmy Wärting <https://jimmy.warting.se/opensource> *)
 
+content-type/dist/index.js:
+  (*!
+   * content-type
+   * Copyright(c) 2015 Douglas Christopher Wilson
+   * MIT Licensed
+   *)
+
 @octokit/request-error/dist-src/index.js:
   (* v8 ignore else -- @preserve -- Bug with vitest coverage where it sees an else branch that doesn't exist *)
 
@@ -46848,14 +47411,37 @@ node-domexception/index.js:
   (* v8 ignore next -- @preserve *)
   (* v8 ignore else -- @preserve *)
 
+@octokit/graphql/dist-bundle/index.js:
+  (* v8 ignore if -- @preserve *)
+
+@octokit/plugin-paginate-rest/dist-bundle/index.js:
+@octokit/auth-oauth-app/dist-bundle/index.js:
+  (* v8 ignore next -- @preserve *)
+
+@octokit/oauth-methods/dist-bundle/index.js:
+  (* v8 ignore next: we always pass a custom request in tests -- @preserve *)
+
+@octokit/auth-oauth-device/dist-bundle/index.js:
+  (* v8 ignore next 2 -- @preserve *)
+
+@octokit/auth-oauth-user/dist-bundle/index.js:
+  (* v8 ignore if -- @preserve *)
+  (* v8 ignore next -- @preserve *)
+
 toad-cache/dist/toad-cache.mjs:
   (**
    * toad-cache
    *
-   * @copyright 2024 Igor Savin <kibertoad@gmail.com>
+   * @copyright 2026 Igor Savin <kibertoad@gmail.com>
    * @license MIT
-   * @version 3.7.0
+   * @version 3.7.3
    *)
+
+@octokit/auth-app/dist-node/index.js:
+  (* v8 ignore next - permissions are optional per OpenAPI spec, but we think that is incorrect -- @preserve *)
+  (* v8 ignore next - repositorySelection are optional per OpenAPI spec, but we think that is incorrect -- @preserve *)
+  (* v8 ignore start - due to skipped tests, see https://github.com/octokit/auth-app.js/pull/580 -- @preserve *)
+  (* v8 ignore end -- @preserve *)
 
 octokit/dist-bundle/index.js:
   (* v8 ignore next no need to test internals of the throttle plugin -- @preserve *)

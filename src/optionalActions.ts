@@ -13,7 +13,7 @@ export async function getReadmeContent(
       path: 'README.md'
     })
 
-    return readme.content
+    return 'content' in readme ? readme.content : undefined
   } catch {
     core.debug(`No readme file found in repository: ${repo}`)
   }
