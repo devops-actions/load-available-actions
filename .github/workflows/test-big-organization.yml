@@ -23,6 +23,11 @@ jobs:
       # so cap the scan. The API returns at most 100 repos per page, so this takes 2 pages.
       max_repos: 150
     steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@v2.24.1
+        with:
+          egress-policy: audit
+
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
         with:

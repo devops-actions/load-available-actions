@@ -13,6 +13,11 @@ jobs:
   test-local-action:
     runs-on: ubuntu-latest
     steps: 
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@v2.24.1
+        with:
+          egress-policy: audit
+
       - uses: actions/checkout@v7.0.1
 
       - uses: ./
@@ -32,6 +37,11 @@ jobs:
     needs: test-local-action
     runs-on: ubuntu-latest
     steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@v2.24.1
+        with:
+          egress-policy: audit
+
       # get code
       - uses: actions/checkout@v7.0.1
       
@@ -83,6 +93,11 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@v2.24.1
+        with:
+          egress-policy: audit
+
       - name: Show release result
         env:
           RESULT: ${{ needs.release.result }}
