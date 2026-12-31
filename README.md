@@ -4,7 +4,7 @@
 
 Load all actions and reusable workflows stored in the current organization, by calling the REST API with an Access Token and finding the `action.yml` or `action.yaml` file in all repositories in the user account or organization.
 
-The output is stored in a file with the name `actions`, which can be retrieved in another action with `${{ steps.<step id>.outputs.outputFilename }}`.
+The output is stored in a file with the name `actions.json` (change it with the `outputFilename` input). The path of the file is available in the next steps as `${{ steps.<step id>.outputs.actions-file-path }}`.
 
 To find actions, this action lists all repositories of the user or organization via the REST API and then scans each repository (by cloning it) for the following files:
 
@@ -17,7 +17,13 @@ For the Dockerfiles we search for the required labels to identify them as action
 
 Repositories are scanned by listing instead of the (deprecated) code search API, because the search API returns incomplete and inconsistent results, which caused repositories to randomly disappear from the output.
 
-For reusable workflows a search is done on the workflow files containing '`workflow_call:`'. Note that the search API only supports up to a maximum of 1000 results, so we cannot return more reusable workflows than that at the moment.
+Reusable workflows come from the same clone: these are the `.yml` and `.yaml` files directly in `.github/workflows` that have the `workflow_call` trigger.
+
+- Archived repositories are included, with `isArchived` set to `true`.
+- Reusable workflows in forks are only included when the fork has more stars than its parent. Other forks mostly hold a copy of the workflows of their parent. Actions in forks are always included.
+- Private repositories are only searched for reusable workflows when `includePrivateWorkflows` is `true`.
+
+The action scans 5 repositories at the same time. When a repository cannot be scanned, it is skipped with a warning in the log and the scan continues. The action fails when none of the repositories can be scanned, or when it hits a rate limit that waiting does not solve.
 
 ## Finding Sub-Actions
 
@@ -25,7 +31,7 @@ This action clones every repository of the user or organization and searches it 
 
 **How it works:**
 1. The action lists all repositories of the user or organization via the REST API
-2. Each repository is cloned
+2. Each repository is cloned into a temporary folder, which is removed after the scan
 3. The action searches recursively for all `action.yml` and `action.yaml` files within the cloned repository
 4. Sub-actions found in subdirectories are added to the output with their path information
 5. Actions in test folders (e.g., `__tests__`, `test/`, `.test/`) are automatically excluded
@@ -64,7 +70,7 @@ When scanning for sub-actions, you can exclude specific repositories from being 
 - Specify only the repository name, not the full `owner/repo` format
 - One repository name per line
 - Repository names are case-insensitive
-- Excluded repositories are skipped entirely: no actions from them (root or sub-actions) are included in the output
+- Excluded repositories are skipped entirely: no actions (root or sub-actions) or reusable workflows from them are included in the output
 
 ## Authentication
 
@@ -111,6 +117,8 @@ Regardless of the authentication method, the following permissions are needed:
 | _removeToken (optional)_  | Removes token from remote url.                           |
 | _fetchReadmes (optional_) | Adds readmes of repositories to json in a base64 format. |
 | outputFilename (optional) | The name of the output file. Defaults to `actions.json`  |
+| _scanForReusableWorkflows (optional)_ | Also find reusable workflows. Defaults to `true`. |
+| _includePrivateWorkflows (optional)_ | Include reusable workflows from private repositories. Defaults to `false`. |
 | _exclude-repos (optional)_ | List of repository names to exclude from scanning (one per line). Excluded repositories are skipped entirely. Use this to skip large repos that are not needed. |
 | _max-repos (optional)_ | Maximum number of repositories to scan. Stops listing repositories once this limit is reached. Leave empty for no limit (default). Useful to keep test runs fast against very large organizations. |
 

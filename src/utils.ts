@@ -1,10 +1,9 @@
 import * as core from '@actions/core'
-import {execSync} from 'child_process'
 import moment from 'moment'
 import string from 'string-sanitizer'
 import YAML from 'yaml'
-import {promisify} from 'util'
 import fs from 'fs'
+import path from 'path'
 
 export interface ParseYAMLResult {
   name: string
@@ -113,51 +112,73 @@ export interface DockerActionFiles {
   // Icon and color is needed for using dockerfiles as actions, but it's not used in the marketplace.
 }
 
+/**
+ * Find all files with one of the given names in a folder and its subfolders.
+ * The git folder is skipped.
+ * @returns The paths relative to the folder, with forward slashes and in a stable order
+ */
+export async function findFilesByName(
+  folder: string,
+  names: string[],
+  prefix = ''
+): Promise<string[]> {
+  const entries = await fs.promises.readdir(path.join(folder, prefix), {
+    withFileTypes: true
+  })
+  entries.sort((a, b) => (a.name < b.name ? -1 : 1))
+
+  const found: string[] = []
+  for (const entry of entries) {
+    const relativePath = `${prefix}${entry.name}`
+    if (entry.isDirectory()) {
+      if (relativePath !== '.git') {
+        found.push(
+          ...(await findFilesByName(folder, names, `${relativePath}/`))
+        )
+      }
+    } else if (names.includes(entry.name)) {
+      found.push(relativePath)
+    }
+  }
+  return found
+}
+
 export const getActionableDockerFilesFromDisk = async (
-  path: string
+  repoPath: string
 ): Promise<DockerActionFiles[]> => {
   const dockerFilesWithActionArray: DockerActionFiles[] = []
-  const dockerFiles = execSync(
-    `find ${path} -name "Dockerfile" -o -name "dockerfile"`,
-    {encoding: 'utf8'}
-  ).split('\n')
-  // Asynchronously process each Dockerfile
-  await Promise.all(
-    dockerFiles.map(async (item: string) => {
-      // If the Dockerfile path is valid
-      if (item) {
-        // Remove the "actions/${path}/" prefix from the path
-        item = item.replace(`actions/${path}/`, '')
+  const dockerFiles = await findFilesByName(repoPath, [
+    'Dockerfile',
+    'dockerfile'
+  ])
+  for (const item of dockerFiles) {
+    try {
+      // Read the contents of the Dockerfile
+      const data = await fs.promises.readFile(path.join(repoPath, item), 'utf8')
+      const label = 'LABEL com.github.actions.'
+      // Check if the Dockerfile has actionable properties
+      if (
+        data.includes(`${label}name=`) &&
+        data.includes(`${label}description=`)
+      ) {
+        core.info(`[${item}] has dockerfile as an action!`)
 
-        try {
-          // Read the contents of the Dockerfile
-          const data = await promisify(fs.readFile)(item, 'utf8')
-          const label = 'LABEL com.github.actions.'
-          // Check if the Dockerfile has actionable properties
-          if (
-            data.includes(`${label}name=`) &&
-            data.includes(`${label}description=`)
-          ) {
-            core.info(`[${item}] has dockerfile as an action!`)
-
-            // Extract the actionable properties from the Dockerfile
-            const splitText = data.split('\n')
-            const dockerActionFile: DockerActionFiles = {}
-            for (const line of splitText) {
-              if (line.startsWith('LABEL com.github.actions.')) {
-                const type = line.split('.')[3].split('=')[0]
-                dockerActionFile[type] = line.split('"')[1]
-              }
-            }
-
-            core.info(`Pushing: ${JSON.stringify(dockerActionFile)}`)
-            dockerFilesWithActionArray.push(dockerActionFile)
+        // Extract the actionable properties from the Dockerfile
+        const splitText = data.split('\n')
+        const dockerActionFile: DockerActionFiles = {}
+        for (const line of splitText) {
+          if (line.startsWith('LABEL com.github.actions.')) {
+            const type = line.split('.')[3].split('=')[0]
+            dockerActionFile[type] = line.split('"')[1]
           }
-        } catch (err) {
-          core.info(String(err))
         }
+
+        core.info(`Pushing: ${JSON.stringify(dockerActionFile)}`)
+        dockerFilesWithActionArray.push(dockerActionFile)
       }
-    })
-  )
+    } catch (err) {
+      core.info(String(err))
+    }
+  }
   return dockerFilesWithActionArray
 }
