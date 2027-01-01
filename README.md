@@ -56,7 +56,7 @@ When scanning for sub-actions, you can exclude specific repositories from being 
 **Usage:**
 ```yaml
 - name: Load available actions
-  uses: devops-actions/load-available-actions@0049b295d5ceb74854d4b0098554439d36335d95 # v4.0.1
+  uses: devops-actions/load-available-actions@1cbccabdadccc3b57f0a1824bcac5fc3b375c264 # v4.1.0
   with:
     PAT: ${{ secrets.PAT_TOKEN }}
     organization: your-org-name
@@ -193,7 +193,7 @@ The recommended approach uses a GitHub App to generate a short-lived token:
     private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
 - name: Load available actions
-  uses: devops-actions/load-available-actions@0049b295d5ceb74854d4b0098554439d36335d95 # v4.0.1
+  uses: devops-actions/load-available-actions@1cbccabdadccc3b57f0a1824bcac5fc3b375c264 # v4.1.0
   with:
     PAT: ${{ steps.generate-token.outputs.token }}
     organization: your-org-name
@@ -211,7 +211,7 @@ The recommended approach uses a GitHub App to generate a short-lived token:
 You can also use a Personal Access Token (less secure):
 
 ```yaml
-uses: devops-actions/load-available-actions@0049b295d5ceb74854d4b0098554439d36335d95 # v4.0.1
+uses: devops-actions/load-available-actions@1cbccabdadccc3b57f0a1824bcac5fc3b375c264 # v4.1.0
 with:
   PAT: ${{ secrets.PAT_TOKEN }}
   organization: your-org-name
@@ -245,7 +245,7 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       - name: Load available actions
-        uses: devops-actions/load-available-actions@0049b295d5ceb74854d4b0098554439d36335d95 # v4.0.1
+        uses: devops-actions/load-available-actions@1cbccabdadccc3b57f0a1824bcac5fc3b375c264 # v4.1.0
         with:
           PAT: ${{ steps.generate-token.outputs.token }}
           organization: your-org-name
